@@ -19,11 +19,11 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         "GG!"
     )
 
-    private var lastAttackStrength = -1
+    private var lastAttackStrength = -1.0f
     private var lastMessageAt = 0L
 
     override fun onDisable() {
-        lastAttackStrength = -1
+        lastAttackStrength = -1.0f
         lastMessageAt = 0L
     }
 
@@ -33,11 +33,11 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         val player = mc.player ?: return
         if (mc.level == null) return
 
-        val target = mc.crosshairPickEntity as? Player
-        val currentStrength = player.attackStrengthTicker
-        val attacked = lastAttackStrength >= 0 && currentStrength < lastAttackStrength
+        val currentStrength = player.getAttackStrengthScale(0.0f)
+        val attacked = lastAttackStrength >= 0.0f && currentStrength + 0.001f < lastAttackStrength
         lastAttackStrength = currentStrength
 
+        val target = mc.crosshairPickEntity as? Player
         if (!attacked || target == null) return
 
         val now = System.currentTimeMillis()
@@ -55,7 +55,7 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
             ChatMode.FUNNY_GAME -> player.connection.sendChat("!$body")
             ChatMode.OLD_SERVER -> player.connection.sendChat(">$body")
             ChatMode.LOCAL -> player.connection.sendChat(body)
-            ChatMode.DIRECT_MESSAGE -> player.connection.sendChatCommand("msg ${target.name.string} $text")
+            ChatMode.DIRECT_MESSAGE -> player.connection.sendCommand("msg ${target.name.string} $text")
         }
         lastMessageAt = now
     }
