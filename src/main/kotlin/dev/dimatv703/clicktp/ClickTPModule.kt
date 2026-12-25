@@ -27,7 +27,7 @@ object ClickTPModule : AddonModule("click-tp", "movement", listOf("ctp", "clickt
         val player = minecraft.player ?: return
         if (minecraft.level == null || !minecraft.options.keyPickItem.isDown || cooldown > 0) return
 
-        val hit = player.pick(range, 1.0f, false)
+        val hit = player.pick(range.toDouble(), 1.0f, false)
         if (hit !is BlockHitResult) return
 
         val block = hit.blockPos
@@ -38,7 +38,7 @@ object ClickTPModule : AddonModule("click-tp", "movement", listOf("ctp", "clickt
         val z = block.z + 0.5
 
         repeat(spoofs) {
-            player.connection.send(ServerboundMovePlayerPacket.Pos(x, y, z, ground))
+            player.connection.send(ServerboundMovePlayerPacket.Pos(x, y, z, ground, false))
         }
 
         player.setPos(x, y, z)
