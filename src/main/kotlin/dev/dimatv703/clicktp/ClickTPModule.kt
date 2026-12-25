@@ -7,13 +7,17 @@ import su.catlean.api.addon.feature.AddonModule
 import su.catlean.api.event.events.player.PlayerUpdateEvent
 import su.catlean.gofra.Flow
 
-object ClickTPModule : AddonModule("click-tp", "movement", listOf("ctp", "clicktp")) {
+object ClickTPModule : AddonModule("click-tp", "misc", listOf("ctp", "clicktp")) {
     private var blockOffset by setting("BlockOffset", 1.0f, -1.0f..1.0f)
     private var spoofs by setting("Spoofs", 0, 0..40)
     private var ground by setting("Ground", false)
     private var range by setting("Range", 256.0f, 1.0f..256.0f)
 
     private var cooldown = 0
+
+    override fun onEnable() {
+        message("ClickTP enabled")
+    }
 
     override fun onDisable() {
         cooldown = 0
