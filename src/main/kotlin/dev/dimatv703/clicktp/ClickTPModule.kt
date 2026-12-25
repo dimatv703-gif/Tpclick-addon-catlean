@@ -15,10 +15,6 @@ object ClickTPModule : AddonModule("click-tp", "misc", listOf("ctp", "clicktp"))
 
     private var cooldown = 0
 
-    override fun onEnable() {
-        message("ClickTP enabled")
-    }
-
     override fun onDisable() {
         cooldown = 0
     }
