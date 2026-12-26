@@ -10,6 +10,7 @@ import net.minecraft.world.entity.monster.Slime
 import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.ShieldItem
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
 import net.minecraft.world.InteractionHand
 import su.catlean.api.addon.feature.AddonModule
 import su.catlean.api.event.events.player.PlayerUpdateEvent
