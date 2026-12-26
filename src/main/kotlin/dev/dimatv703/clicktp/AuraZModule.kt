@@ -7,7 +7,6 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.animal.Animal
 import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.ShieldItem
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
 import net.minecraft.world.InteractionHand
 import su.catlean.api.addon.feature.AddonModule
@@ -53,9 +52,10 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
     private var attackDelay = 0
     private var oldDelayTicks = 0
     private var glowingTarget: LivingEntity? = null
-    private var restoreRotationPending = false
-    private var restoreYaw = 0.0f
-    private var restorePitch = 0.0f
+    private var packetRotationActive = false
+    private var packetYaw = 0.0f
+    private var packetPitch = 0.0f
+    private var pendingAttackTarget: LivingEntity? = null
 
     override fun onEnable() {
         target = null
@@ -63,7 +63,8 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         attackDelay = 0
         oldDelayTicks = 0
         glowingTarget = null
-        restoreRotationPending = false
+        packetRotationActive = false
+        pendingAttackTarget = null
     }
 
     override fun onDisable() {
@@ -73,7 +74,8 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         interactCountdown = 0
         attackDelay = 0
         oldDelayTicks = 0
-        restoreRotationPending = false
+        packetRotationActive = false
+        pendingAttackTarget = null
     }
 
     @Flow
@@ -88,7 +90,8 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
             mc.player?.connection?.send(
                 ServerboundMovePlayerPacket.Rot(restoreYaw, restorePitch, player.onGround(), player.horizontalCollision)
             )
-            restoreRotationPending = false
+            packetRotationActive = false
+        pendingAttackTarget = null
         }
 
         if (attackDelay > 0) attackDelay--
@@ -124,25 +127,36 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         if (oldDelay && oldDelayTicks > 0) return
 
         val rotation = getRotation(player, victim)
-        restoreYaw = player.yRot
-        restorePitch = player.xRot
+        packetYaw = rotation.first
+        packetPitch = rotation.second
+        packetRotationActive = true
+        pendingAttackTarget = victim
+    }
 
-        // Spoof only the server-side rotation. The local camera is left untouched.
-        mc.player?.connection?.send(
-            ServerboundMovePlayerPacket.Rot(rotation.first, rotation.second, player.onGround(), player.horizontalCollision)
-        )
+    @JvmStatic
+    fun packetYawOrNull(): Float? = if (packetRotationActive) packetYaw else null
 
+    @JvmStatic
+    fun packetPitchOrNull(): Float? = if (packetRotationActive) packetPitch else null
+
+    @JvmStatic
+    fun onMovementPacketSent() {
+        val victim = pendingAttackTarget ?: return
+        pendingAttackTarget = null
+        val mc = Minecraft.getInstance()
+        val player = mc.player ?: return
+        if (!victim.isAlive || victim.isRemoved || player.distanceTo(victim) > range) return
         if (advanced && dropSprint && player.isSprinting) player.isSprinting = false
-
         if (!(shieldBreaker && tryShieldBreak(player, victim))) {
             mc.gameMode?.attack(player, victim)
             player.swing(InteractionHand.MAIN_HAND)
         }
-
-        // Restore on the next update, not in the same packet burst.
-        restoreRotationPending = true
         attackDelay = if (oldDelay) 0 else 1
-        oldDelayTicks = if (oldDelay) (20f / Random.nextInt(oldDelayMinCps.coerceAtMost(oldDelayMaxCps).coerceAtLeast(1), oldDelayMaxCps.coerceAtLeast(oldDelayMinCps) + 1)).toInt().coerceAtLeast(1) else 0
+        oldDelayTicks = if (oldDelay) {
+            val low = oldDelayMinCps.coerceAtMost(oldDelayMaxCps).coerceAtLeast(1)
+            val high = oldDelayMaxCps.coerceAtLeast(oldDelayMinCps)
+            (20f / Random.nextInt(low, high + 1)).toInt().coerceAtLeast(1)
+        } else 0
         interactCountdown = interactTicks
     }
 
