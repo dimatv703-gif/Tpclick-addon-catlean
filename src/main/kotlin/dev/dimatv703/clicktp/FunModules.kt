@@ -79,14 +79,18 @@ object SkinDerpModule : AddonModule("skin-derp", "misc", listOf("skinderp")) {
 object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
     private var delay by setting("Delay", 2, 1..20)
     private var randomPitch by setting("RandomPitch", true)
+    private var notDuringSprint by setting("NotDuringSprint", true)
     private var ticks = 0
 
-    // Read by the packet mixin. No packets are created or sent by this module.
+    // Read by LocalPlayer.sendPosition mixin. No packets are created or sent here.
     @JvmField @Volatile var enabledForPackets = false
     @JvmField @Volatile var spoofYaw = 0f
     @JvmField @Volatile var spoofPitch = 0f
 
     override fun onEnable() {
+        val player = Minecraft.getInstance().player
+        spoofYaw = player?.yRot ?: 0f
+        spoofPitch = player?.xRot ?: 0f
         ticks = 0
         enabledForPackets = true
     }
@@ -101,10 +105,11 @@ object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         if (mc.level == null) return
+        if (notDuringSprint && (mc.options.keySprint.isDown || player.isSprinting)) return
+
         ticks++
         if (ticks % delay != 0) return
 
-        // Values are consumed only by normal vanilla movement packets.
         spoofYaw = Random.nextFloat() * 360f - 180f
         spoofPitch = if (randomPitch) Random.nextFloat() * 180f - 90f else player.xRot
     }
