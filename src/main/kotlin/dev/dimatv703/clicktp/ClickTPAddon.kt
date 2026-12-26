@@ -5,12 +5,23 @@ import su.catlean.api.addon.CatLeanApi
 
 object ClickTPAddon : CatLeanAddon {
     override fun onCatLeanAddon(api: CatLeanApi) {
-        api.registry.registerModule(ClickTPModule)
-        api.registry.registerModule(EbatteSratteModule)
-        api.registry.registerModule(TwerkModule)
-        api.registry.registerModule(SkinDerpModule)
-        api.registry.registerModule(DerpModule)
-        api.registry.registerModule(HandDerpModule)
+        fun register(name: String, action: () -> Unit) {
+            try {
+                action()
+            } catch (error: Throwable) {
+                api.logger("clicktp").info(
+                    "Failed to register $name: ${error.javaClass.simpleName}: ${error.message}"
+                )
+            }
+        }
+
+        register("ClickTP") { api.registry.registerModule(ClickTPModule) }
+        register("EbatteSratte") { api.registry.registerModule(EbatteSratteModule) }
+        register("Twerk") { api.registry.registerModule(TwerkModule) }
+        register("SkinDerp") { api.registry.registerModule(SkinDerpModule) }
+        register("Derp") { api.registry.registerModule(DerpModule) }
+        register("HandDerp") { api.registry.registerModule(HandDerpModule) }
+
         api.logger("clicktp").info("ClickTP addon loaded")
     }
 }
