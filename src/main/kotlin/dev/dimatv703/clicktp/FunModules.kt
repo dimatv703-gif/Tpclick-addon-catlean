@@ -7,7 +7,7 @@ import su.catlean.api.event.events.player.PlayerUpdateEvent
 import su.catlean.gofra.Flow
 import kotlin.random.Random
 
-object TwerkModule : AddonModule("twerk", "fun", listOf("dance")) {
+object TwerkModule : AddonModule("twerk", "misc", listOf("dance")) {
     private var delay by setting("Delay", 2, 1..20)
 
     private var ticks = 0
@@ -35,7 +35,7 @@ object TwerkModule : AddonModule("twerk", "fun", listOf("dance")) {
     }
 }
 
-object SkinDerpModule : AddonModule("skin-derp", "fun", listOf("skinderp")) {
+object SkinDerpModule : AddonModule("skin-derp", "misc", listOf("skinderp")) {
     private var delay by setting("Delay", 2, 0..20)
     private var sync by setting("Sync", false)
 
@@ -77,7 +77,7 @@ object SkinDerpModule : AddonModule("skin-derp", "fun", listOf("skinderp")) {
     }
 }
 
-object DerpModule : AddonModule("derp", "fun", listOf("head-derp")) {
+object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
     private var delay by setting("Delay", 2, 1..20)
     private var randomPitch by setting("RandomPitch", true)
 
@@ -106,7 +106,7 @@ object DerpModule : AddonModule("derp", "fun", listOf("head-derp")) {
     }
 }
 
-object HandDerpModule : AddonModule("hand-derp", "fun", listOf("handderp")) {
+object HandDerpModule : AddonModule("hand-derp", "misc", listOf("handderp")) {
     private var delay by setting("Delay", 5, 1..40)
 
     private var ticks = 0
