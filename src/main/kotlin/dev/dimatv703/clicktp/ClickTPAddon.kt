@@ -16,6 +16,7 @@ object ClickTPAddon : CatLeanAddon {
         }
 
         register("ClickTP") { api.registry.registerModule(ClickTPModule) }
+        register("auraZ") { api.registry.registerModule(AuraZModule) }
         register("EbatteSratte") { api.registry.registerModule(EbatteSratteModule) }
         register("Twerk") { api.registry.registerModule(TwerkModule) }
         register("SkinDerp") { api.registry.registerModule(SkinDerpModule) }
