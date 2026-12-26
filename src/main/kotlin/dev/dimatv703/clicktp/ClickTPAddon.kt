@@ -7,6 +7,8 @@ object ClickTPAddon : CatLeanAddon {
     override fun onCatLeanAddon(api: CatLeanApi) {
         api.registry.registerModule(ClickTPModule)
         api.registry.registerModule(EbatteSratteModule)
+        api.registry.registerModule(TwerkModule)
+        api.registry.registerModule(SkinDerpModule)
         api.logger("clicktp").info("ClickTP addon loaded")
     }
 }
