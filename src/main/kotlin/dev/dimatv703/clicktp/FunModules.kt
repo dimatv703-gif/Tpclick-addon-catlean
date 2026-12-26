@@ -70,8 +70,6 @@ object SkinDerpModule : AddonModule("skin-derp", "misc", listOf("skinderp")) {
         } else {
             parts.forEach { part -> mc.options.setModelPart(part, Random.nextBoolean()) }
         }
-        // Model-part flags are client options; explicitly send them to the server
-        // so the server can replicate the skin customization to other players.
         syncClientOptions()
     }
 }
@@ -79,10 +77,10 @@ object SkinDerpModule : AddonModule("skin-derp", "misc", listOf("skinderp")) {
 object DerpModule : AddonModule("derp-module", "misc", listOf("derp", "head-derp")) {
     private var delay by setting("Delay", 2, 1..20)
     private var randomPitch by setting("RandomPitch", true)
-    private var notDuringSprint by setting("NotDuringSprint", true)
+    // Keep Derp active while sprinting; movement is corrected separately below.
+    private var notDuringSprint by setting("NotDuringSprint", false)
     private var ticks = 0
 
-    // Read by LocalPlayer.sendPosition mixin. No packets are created or sent here.
     @JvmField @Volatile var enabledForPackets = false
     @JvmField @Volatile var spoofYaw = 0f
     @JvmField @Volatile var spoofPitch = 0f
@@ -148,7 +146,6 @@ object HandDerpModule : AddonModule("hand-derp-module", "misc", listOf("hand-der
             else
                 net.minecraft.world.entity.HumanoidArm.RIGHT
         )
-        // Main-hand preference is sent as client information and replicated by the server.
         syncClientOptions()
     }
 }
