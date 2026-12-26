@@ -115,6 +115,13 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         player.yRot = rotation.first
         player.xRot = rotation.second
 
+        // Send the server the one-tick interaction rotation before the attack.
+        // Changing LocalPlayer.yRot alone only changes the client-side value; it does not
+        // guarantee that the server has received the aim direction used for this hit.
+        mc.player?.connection?.send(
+            ServerboundMovePlayerPacket.Rot(rotation.first, rotation.second, player.onGround(), player.horizontalCollision)
+        )
+
         if (advanced && dropSprint && player.isSprinting) player.isSprinting = false
 
         if (!(shieldBreaker && tryShieldBreak(player, victim))) {
@@ -122,7 +129,10 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
             player.swing(InteractionHand.MAIN_HAND)
         }
 
-        // Interact is intentionally a short, one-tick aim window rather than continuous camera steering.
+        // Restore the server-side view immediately after the attack; the local camera never moves.
+        mc.player?.connection?.send(
+            ServerboundMovePlayerPacket.Rot(originalYaw, originalPitch, player.onGround(), player.horizontalCollision)
+        )
         player.yRot = originalYaw
         player.xRot = originalPitch
         attackDelay = if (oldDelay) 0 else 1
