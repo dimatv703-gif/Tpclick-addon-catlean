@@ -9,6 +9,7 @@ import net.minecraft.world.entity.npc.Villager
 import net.minecraft.world.entity.monster.Slime
 import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.ShieldItem
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.world.InteractionHand
 import su.catlean.api.addon.feature.AddonModule
 import su.catlean.api.event.events.player.PlayerUpdateEvent
@@ -36,6 +37,7 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
 
     // Advanced and Targets are independent switches; their child options remain simple CatLean settings.
     private var advanced by setting("Advanced", false)
+    private var targetsEnabled by setting("Targets", true)
     private var pauseInInventory by setting("PauseInInventory", true)
     private var dropSprint by setting("DropSprint", false)
     private var players by setting("TargetsPlayers", true)
