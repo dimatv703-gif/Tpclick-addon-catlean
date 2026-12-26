@@ -192,11 +192,11 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
         val axeSlot = (0..8).firstOrNull { inventory.getItem(it).item is AxeItem } ?: return false
         val previousSlot = inventory.selectedSlot
         inventory.selectedSlot = axeSlot
-        player.connection.send(ServerboundSetCarriedItemPacket(axeSlot))
+        Minecraft.getInstance().player?.connection?.send(ServerboundSetCarriedItemPacket(axeSlot))
         Minecraft.getInstance().gameMode?.attack(player, victim)
         player.swing(InteractionHand.MAIN_HAND)
         inventory.selectedSlot = previousSlot
-        player.connection.send(ServerboundSetCarriedItemPacket(previousSlot))
+        Minecraft.getInstance().player?.connection?.send(ServerboundSetCarriedItemPacket(previousSlot))
         return true
     }
 
