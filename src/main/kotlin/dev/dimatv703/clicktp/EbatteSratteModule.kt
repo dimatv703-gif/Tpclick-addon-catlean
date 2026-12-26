@@ -69,9 +69,7 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
 
         when (serverMode) {
             ChatMode.FUNNY_GAME -> player.connection.sendChat("!$message")
-            ChatMode.OLD_SERVER -> player.connection.sendChat(">$message")
             ChatMode.LOCAL -> player.connection.sendChat(message)
-            ChatMode.DIRECT_MESSAGE -> player.connection.sendCommand("msg ${target.name.string} $message")
         }
         lastMessageAt = System.currentTimeMillis()
     }
@@ -96,8 +94,6 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
 
     private enum class ChatMode {
         FUNNY_GAME,
-        OLD_SERVER,
-        DIRECT_MESSAGE,
         LOCAL
     }
 }
