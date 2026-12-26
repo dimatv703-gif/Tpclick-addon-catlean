@@ -89,6 +89,7 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
 
         if (attackDelay > 0) attackDelay--
         if (oldDelayTicks > 0) oldDelayTicks--
+        if (interactCountdown > 0) interactCountdown--
 
         if (advanced && pauseInInventory && player.containerMenu != player.inventoryMenu) {
             clearTarget()
@@ -106,10 +107,11 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         }
 
         updateEsp(victim)
-        if (rotationMode == RotationMode.INTERACT) {
-            if (interactCountdown <= 0) interactCountdown = interactTicks
-            interactCountdown--
-            if (interactCountdown > 0) return
+        if (rotationMode == RotationMode.INTERACT && interactCountdown > 0) {
+            val heldRotation = getRotation(player, victim)
+            packetYaw = heldRotation.first
+            packetPitch = heldRotation.second
+            packetRotationActive = true
         }
 
         val distance = player.distanceTo(victim)
