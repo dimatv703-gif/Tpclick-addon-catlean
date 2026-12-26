@@ -9,6 +9,8 @@ object ClickTPAddon : CatLeanAddon {
         api.registry.registerModule(EbatteSratteModule)
         api.registry.registerModule(TwerkModule)
         api.registry.registerModule(SkinDerpModule)
+        api.registry.registerModule(DerpModule)
+        api.registry.registerModule(HandDerpModule)
         api.logger("clicktp").info("ClickTP addon loaded")
     }
 }
