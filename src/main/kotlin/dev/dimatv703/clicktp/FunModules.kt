@@ -1,7 +1,6 @@
 package dev.dimatv703.clicktp
 
 import net.minecraft.client.Minecraft
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.world.entity.player.PlayerModelPart
 import su.catlean.api.addon.feature.AddonModule
 import su.catlean.api.event.events.player.PlayerUpdateEvent
@@ -82,17 +81,18 @@ object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
     private var randomPitch by setting("RandomPitch", true)
     private var ticks = 0
 
-    override fun onEnable() { ticks = 0 }
+    // Read by the packet mixin. No packets are created or sent by this module.
+    @JvmField @Volatile var enabledForPackets = false
+    @JvmField @Volatile var spoofYaw = 0f
+    @JvmField @Volatile var spoofPitch = 0f
+
+    override fun onEnable() {
+        ticks = 0
+        enabledForPackets = true
+    }
 
     override fun onDisable() {
-        val mc = Minecraft.getInstance()
-        val player = mc.player
-        if (player != null && mc.level != null) {
-            // Restore the server-side look to the real camera direction.
-            player.connection.send(
-                ServerboundMovePlayerPacket.Rot(player.yRot, player.xRot, player.onGround(), false)
-            )
-        }
+        enabledForPackets = false
         ticks = 0
     }
 
@@ -104,13 +104,9 @@ object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
         ticks++
         if (ticks % delay != 0) return
 
-        // Spoof only the rotation packet. Do not modify local player yaw/pitch,
-        // so the user's own camera remains steady while others see the derp.
-        val yaw = Random.nextFloat() * 360f - 180f
-        val pitch = if (randomPitch) Random.nextFloat() * 180f - 90f else player.xRot
-        player.connection.send(
-            ServerboundMovePlayerPacket.Rot(yaw, pitch, player.onGround(), false)
-        )
+        // Values are consumed only by normal vanilla movement packets.
+        spoofYaw = Random.nextFloat() * 360f - 180f
+        spoofPitch = if (randomPitch) Random.nextFloat() * 180f - 90f else player.xRot
     }
 }
 
