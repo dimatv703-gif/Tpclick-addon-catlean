@@ -16,6 +16,7 @@ import su.catlean.gofra.Flow
 import kotlin.math.atan2
 import kotlin.math.abs
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "killaura")) {
     private var range by setting("Range", 3.1f, 1.0f..6.0f)
@@ -124,7 +125,7 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
         player.yRot = originalYaw
         player.xRot = originalPitch
         attackDelay = if (oldDelay) 0 else 1
-        oldDelayTicks = if (oldDelay) (20f / oldDelayMinCps.coerceAtMost(oldDelayMaxCps).coerceAtLeast(1)).toInt().coerceAtLeast(1) else 0
+        oldDelayTicks = if (oldDelay) (20f / Random.nextInt(oldDelayMinCps.coerceAtMost(oldDelayMaxCps).coerceAtLeast(1), oldDelayMaxCps.coerceAtLeast(oldDelayMinCps) + 1)).toInt().coerceAtLeast(1) else 0
         interactCountdown = interactTicks
     }
 
@@ -179,7 +180,7 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
 
     private fun canSmartCrit(player: Player): Boolean {
         if (player.isInWater || player.isInLava || player.isFallFlying) return true
-        return !player.onGround() && player.fallDistance > 0.08f && !player.isSprinting.not()
+        return !player.onGround() && player.fallDistance > 0.08f && !player.isSprinting
     }
 
     private fun tryShieldBreak(player: Player, victim: LivingEntity): Boolean {
