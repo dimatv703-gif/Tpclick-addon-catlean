@@ -77,7 +77,7 @@ object SkinDerpModule : AddonModule("skin-derp", "misc", listOf("skinderp")) {
 object DerpModule : AddonModule("derp-module", "misc", listOf("derp", "head-derp")) {
     private var delay by setting("Delay", 2, 1..20)
     private var randomPitch by setting("RandomPitch", true)
-    // Keep Derp active while sprinting; movement is corrected separately below.
+    // Keep Derp active while sprinting; local movement continues using the real camera yaw.
     private var notDuringSprint by setting("NotDuringSprint", false)
     private var ticks = 0
 
