@@ -27,7 +27,8 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         // Send on the player's attack click; damage confirmation is deliberately not required.
         AttackEntityCallback.EVENT.register { player, world, hand, entity, hitResult ->
             val mc = Minecraft.getInstance()
-            if (player === mc.player && entity is Player) {
+            val localPlayer = mc.player
+            if (player === localPlayer && entity is Player && localPlayer != null) {
                 val now = System.currentTimeMillis()
                 if (now - lastMessageAt >= delaySeconds * 1000L) {
                     val line = loadMessages().randomOrNull()
@@ -35,8 +36,8 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
                         val message = "${entity.name.string} $line".trim().take(200)
                         if (message.isNotEmpty()) {
                             when (serverMode) {
-                                ChatMode.FUNNY_GAME -> player.connection.sendChat("!$message")
-                                ChatMode.LOCAL -> player.connection.sendChat(message)
+                                ChatMode.FUNNY_GAME -> localPlayer.connection.sendChat("!$message")
+                                ChatMode.LOCAL -> localPlayer.connection.sendChat(message)
                             }
                             lastMessageAt = now
                         }
