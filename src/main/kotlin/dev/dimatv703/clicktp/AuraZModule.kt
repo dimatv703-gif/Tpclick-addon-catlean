@@ -83,16 +83,9 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         val level = mc.level ?: return
+        packetRotationActive = false
 
-        // Keep the spoof rotation on the server for one tick so other players can actually
-        // observe it; restoring it in the same tick cancels the visible rotation immediately.
-        if (restoreRotationPending) {
-            mc.player?.connection?.send(
-                ServerboundMovePlayerPacket.Rot(restoreYaw, restorePitch, player.onGround(), player.horizontalCollision)
-            )
-            packetRotationActive = false
-        pendingAttackTarget = null
-        }
+        // Clear last tick's spoof before computing the next one; vanilla will send the real view angles unless a new hit is queued.
 
         if (attackDelay > 0) attackDelay--
         if (oldDelayTicks > 0) oldDelayTicks--
