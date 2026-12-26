@@ -76,7 +76,7 @@ object SkinDerpModule : AddonModule("skin-derp", "misc", listOf("skinderp")) {
     }
 }
 
-object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
+object DerpModule : AddonModule("derp-module", "misc", listOf("derp", "head-derp")) {
     private var delay by setting("Delay", 2, 1..20)
     private var randomPitch by setting("RandomPitch", true)
     private var notDuringSprint by setting("NotDuringSprint", true)
@@ -115,7 +115,7 @@ object DerpModule : AddonModule("derp", "misc", listOf("head-derp")) {
     }
 }
 
-object HandDerpModule : AddonModule("hand-derp", "misc", listOf("handderp")) {
+object HandDerpModule : AddonModule("hand-derp-module", "misc", listOf("hand-derp", "handderp")) {
     private var delay by setting("Delay", 5, 1..40)
     private var ticks = 0
     private var originalHand: net.minecraft.world.entity.HumanoidArm? = null
