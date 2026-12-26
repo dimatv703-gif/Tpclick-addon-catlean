@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.dimatv703.clicktp.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["LocalPlayerDerpMixin"],
+  "client": ["LocalPlayerDerpMixin", "EntityDerpMovementMixin"],
   "injectors": { "defaultRequire": 1 }
 }
