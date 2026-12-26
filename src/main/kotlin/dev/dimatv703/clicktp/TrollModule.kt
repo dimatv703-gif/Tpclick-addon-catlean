@@ -20,7 +20,7 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
     private val messageFile: Path
         get() = FabricLoader.getInstance().gameDir
             .resolve("CatleanAddons")
-            .resolve("troll.txt")
+            .resolve("ebattesratte.txt")
 
     init {
         // Client-side command: .troll <player>. The command itself is never sent to the server.
@@ -53,7 +53,7 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
 
         val line = loadMessages().randomOrNull()
         if (line == null) {
-            player.displayClientMessage(Component.literal("Файл troll.txt пуст или недоступен."), false)
+            player.displayClientMessage(Component.literal("Файл ebattesratte.txt пуст или недоступен."), false)
             return
         }
 
@@ -65,13 +65,14 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
 
         val playerId = player.uuid
         val waitSeconds = delaySeconds
+        val selectedMode = serverMode
         player.displayClientMessage(Component.literal("Troll для $targetName отправится через $waitSeconds сек."), false)
 
         CompletableFuture.delayedExecutor(waitSeconds.toLong(), TimeUnit.SECONDS).execute {
             mc.execute {
                 val current = mc.player
                 if (current == null || current.uuid != playerId || mc.level == null) return@execute
-                when (serverMode) {
+                when (selectedMode) {
                     ChatMode.FUNNY_GAME -> current.connection.sendChat("!$message")
                     ChatMode.OLD_SERVER -> current.connection.sendChat(">$message")
                     ChatMode.LOCAL -> current.connection.sendChat(message)
