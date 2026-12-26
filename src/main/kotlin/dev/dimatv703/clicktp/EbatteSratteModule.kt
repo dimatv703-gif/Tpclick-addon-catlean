@@ -16,6 +16,9 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
     private var delaySeconds by setting("Delay", 5, 1..30)
     private var serverMode by setting("Server", ChatMode.FUNNY_GAME)
 
+    @Volatile
+    private var moduleActive = false
+
     private var lastMessageAt = 0L
 
     private val messageFile: Path
@@ -28,7 +31,7 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         AttackEntityCallback.EVENT.register { player, world, hand, entity, hitResult ->
             val mc = Minecraft.getInstance()
             val localPlayer = mc.player
-            if (player === localPlayer && entity is Player && localPlayer != null) {
+            if (moduleActive && player === localPlayer && entity is Player && localPlayer != null) {
                 val now = System.currentTimeMillis()
                 if (now - lastMessageAt >= delaySeconds * 1000L) {
                     val line = loadMessages().randomOrNull()
@@ -48,7 +51,12 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         }
     }
 
+    override fun onEnable() {
+        moduleActive = true
+    }
+
     override fun onDisable() {
+        moduleActive = false
         lastMessageAt = 0L
     }
 
