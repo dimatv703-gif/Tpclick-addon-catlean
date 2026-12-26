@@ -41,32 +41,32 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
 
         val parts = input.trim().split(Regex("\\s+"), limit = 2)
         if (parts.size != 2 || !parts[0].equals(".troll", ignoreCase = true)) {
-            player.displayClientMessage(Component.literal("Использование: .troll <ник>"), false)
+            mc.gui.chat.addMessage(Component.literal("Использование: .troll <ник>"), false)
             return
         }
 
         val targetName = parts[1].trim()
         if (!targetName.matches(Regex("[A-Za-z0-9_]{1,16}"))) {
-            player.displayClientMessage(Component.literal("Некорректный ник игрока."), false)
+            mc.gui.chat.addMessage(Component.literal("Некорректный ник игрока."), false)
             return
         }
 
         val line = loadMessages().randomOrNull()
         if (line == null) {
-            player.displayClientMessage(Component.literal("Файл ebattesratte.txt пуст или недоступен."), false)
+            mc.gui.chat.addMessage(Component.literal("Файл ebattesratte.txt пуст или недоступен."), false)
             return
         }
 
         val message = line.replace("%player%", targetName).trim().take(200)
         if (message.isEmpty()) {
-            player.displayClientMessage(Component.literal("Сообщение пустое."), false)
+            mc.gui.chat.addMessage(Component.literal("Сообщение пустое."), false)
             return
         }
 
         val playerId = player.uuid
         val waitSeconds = delaySeconds
         val selectedMode = serverMode
-        player.displayClientMessage(Component.literal("Troll для $targetName отправится через $waitSeconds сек."), false)
+        mc.gui.chat.addMessage(Component.literal("Troll для $targetName отправится через $waitSeconds сек."), false)
 
         CompletableFuture.delayedExecutor(waitSeconds.toLong(), TimeUnit.SECONDS).execute {
             mc.execute {
@@ -78,7 +78,7 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
                     ChatMode.LOCAL -> current.connection.sendChat(message)
                     ChatMode.DIRECT_MESSAGE -> current.connection.sendCommand("msg $targetName $message")
                 }
-                current.displayClientMessage(Component.literal("Troll-сообщение отправлено для $targetName."), false)
+                mc.gui.chat.addMessage(Component.literal("Troll-сообщение отправлено для $targetName."), false)
             }
         }
     }
