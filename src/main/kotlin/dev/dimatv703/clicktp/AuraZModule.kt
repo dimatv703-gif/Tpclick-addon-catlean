@@ -152,7 +152,7 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
             if (entity is Slime && !slimes) return false
             if (entity is Animal && !animals) return false
             if (entity is Monster && !hostiles) return false
-            if (entity !is Villager && entity !is Slime && entity !is Animal && entity !is Monster && !mobs) return false
+            if (!entityTypeName.contains("Villager") && !entityTypeName.contains("Slime") && entity !is Animal && entity !is Monster && !mobs) return false
         }
 
         val distance = player.distanceTo(entity)
@@ -191,11 +191,11 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
         if (!victim.useItem.item.let { it is ShieldItem }) return false
         val inventory = player.inventory
         val axeSlot = (0..8).firstOrNull { inventory.getItem(it).item is AxeItem } ?: return false
-        val previousSlot = inventory.selected
-        inventory.selected = axeSlot
+        val previousSlot = inventory.selectedSlot
+        inventory.selectedSlot = axeSlot
         Minecraft.getInstance().gameMode?.attack(player, victim)
         player.swing(InteractionHand.MAIN_HAND)
-        inventory.selected = previousSlot
+        inventory.selectedSlot = previousSlot
         return true
     }
 
