@@ -24,7 +24,7 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
 
     private val messageFile: Path
         get() = FabricLoader.getInstance().configDir
-            .resolve("clicktp-catlean")
+            .resolve("CatleanAddons")
             .resolve("ebattesratte.txt")
 
     override fun onDisable() {
