@@ -23,7 +23,7 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
     private var lastMessageAt = 0L
 
     private val messageFile: Path
-        get() = FabricLoader.getInstance().configDir
+        get() = FabricLoader.getInstance().gameDir
             .resolve("CatleanAddons")
             .resolve("ebattesratte.txt")
 
