@@ -78,7 +78,7 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
                     ChatMode.LOCAL -> current.connection.sendChat(message)
                     ChatMode.DIRECT_MESSAGE -> current.connection.sendCommand("msg $targetName $message")
                 }
-                player.sendSystemMessage(Component.literal("Troll-сообщение отправлено для $targetName."))
+                current.sendSystemMessage(Component.literal("Troll-сообщение отправлено для $targetName."))
             }
         }
     }
