@@ -53,6 +53,9 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
     private var attackDelay = 0
     private var oldDelayTicks = 0
     private var glowingTarget: LivingEntity? = null
+    private var restoreRotationPending = false
+    private var restoreYaw = 0.0f
+    private var restorePitch = 0.0f
 
     override fun onEnable() {
         target = null
@@ -60,6 +63,7 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         attackDelay = 0
         oldDelayTicks = 0
         glowingTarget = null
+        restoreRotationPending = false
     }
 
     override fun onDisable() {
@@ -69,6 +73,7 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         interactCountdown = 0
         attackDelay = 0
         oldDelayTicks = 0
+        restoreRotationPending = false
     }
 
     @Flow
@@ -76,6 +81,15 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         val level = mc.level ?: return
+
+        // Keep the spoof rotation on the server for one tick so other players can actually
+        // observe it; restoring it in the same tick cancels the visible rotation immediately.
+        if (restoreRotationPending) {
+            mc.player?.connection?.send(
+                ServerboundMovePlayerPacket.Rot(restoreYaw, restorePitch, player.onGround(), player.horizontalCollision)
+            )
+            restoreRotationPending = false
+        }
 
         if (attackDelay > 0) attackDelay--
         if (oldDelayTicks > 0) oldDelayTicks--
@@ -109,15 +123,11 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
         if (attackDelay > 0 || (!oldDelay && player.getAttackStrengthScale(0.0f) < 1.0f)) return
         if (oldDelay && oldDelayTicks > 0) return
 
-        val originalYaw = player.yRot
-        val originalPitch = player.xRot
         val rotation = getRotation(player, victim)
-        player.yRot = rotation.first
-        player.xRot = rotation.second
+        restoreYaw = player.yRot
+        restorePitch = player.xRot
 
-        // Send the server the one-tick interaction rotation before the attack.
-        // Changing LocalPlayer.yRot alone only changes the client-side value; it does not
-        // guarantee that the server has received the aim direction used for this hit.
+        // Spoof only the server-side rotation. The local camera is left untouched.
         mc.player?.connection?.send(
             ServerboundMovePlayerPacket.Rot(rotation.first, rotation.second, player.onGround(), player.horizontalCollision)
         )
@@ -129,12 +139,8 @@ object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "kil
             player.swing(InteractionHand.MAIN_HAND)
         }
 
-        // Restore the server-side view immediately after the attack; the local camera never moves.
-        mc.player?.connection?.send(
-            ServerboundMovePlayerPacket.Rot(originalYaw, originalPitch, player.onGround(), player.horizontalCollision)
-        )
-        player.yRot = originalYaw
-        player.xRot = originalPitch
+        // Restore on the next update, not in the same packet burst.
+        restoreRotationPending = true
         attackDelay = if (oldDelay) 0 else 1
         oldDelayTicks = if (oldDelay) (20f / Random.nextInt(oldDelayMinCps.coerceAtMost(oldDelayMaxCps).coerceAtLeast(1), oldDelayMaxCps.coerceAtLeast(oldDelayMinCps) + 1)).toInt().coerceAtLeast(1) else 0
         interactCountdown = interactTicks
