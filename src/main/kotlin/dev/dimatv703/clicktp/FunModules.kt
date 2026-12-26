@@ -44,7 +44,7 @@ object SkinDerpModule : AddonModule("skin-derp", "fun", listOf("skinderp")) {
 
     override fun onEnable() {
         val mc = Minecraft.getInstance()
-        previousParts = mc.options.modelParts.toSet()
+        previousParts = PlayerModelPart.values().filter { mc.options.isModelPartEnabled(it) }.toSet()
         ticks = 0
     }
 
@@ -114,7 +114,7 @@ object HandDerpModule : AddonModule("hand-derp", "fun", listOf("handderp")) {
 
     override fun onEnable() {
         val options = Minecraft.getInstance().options
-        originalHand = options.mainHand()
+        originalHand = options.mainHand().get()
         ticks = 0
     }
 
