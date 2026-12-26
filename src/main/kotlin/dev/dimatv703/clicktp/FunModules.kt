@@ -76,3 +76,69 @@ object SkinDerpModule : AddonModule("skin-derp", "fun", listOf("skinderp")) {
         }
     }
 }
+
+object DerpModule : AddonModule("derp", "fun", listOf("head-derp")) {
+    private var delay by setting("Delay", 2, 1..20)
+    private var randomPitch by setting("RandomPitch", true)
+
+    private var ticks = 0
+
+    override fun onEnable() {
+        ticks = 0
+    }
+
+    override fun onDisable() {
+        ticks = 0
+    }
+
+    @Flow
+    private fun onPlayerUpdate(event: PlayerUpdateEvent) {
+        val player = Minecraft.getInstance().player ?: return
+        if (Minecraft.getInstance().level == null) return
+
+        ticks++
+        if (ticks % delay != 0) return
+
+        val yaw = Random.nextFloat() * 360f - 180f
+        val pitch = if (randomPitch) Random.nextFloat() * 180f - 90f else player.xRot
+        player.yRot = yaw
+        player.xRot = pitch
+    }
+}
+
+object HandDerpModule : AddonModule("hand-derp", "fun", listOf("handderp")) {
+    private var delay by setting("Delay", 5, 1..40)
+
+    private var ticks = 0
+    private var originalHand: net.minecraft.world.entity.HumanoidArm? = null
+
+    override fun onEnable() {
+        val options = Minecraft.getInstance().options
+        originalHand = options.mainHand()
+        ticks = 0
+    }
+
+    override fun onDisable() {
+        originalHand?.let { Minecraft.getInstance().options.mainHand().set(it) }
+        originalHand = null
+        ticks = 0
+    }
+
+    @Flow
+    private fun onPlayerUpdate(event: PlayerUpdateEvent) {
+        val mc = Minecraft.getInstance()
+        if (mc.player == null || mc.level == null) return
+
+        ticks++
+        if (ticks % delay != 0) return
+
+        val hand = mc.options.mainHand()
+        hand.set(
+            if (hand.get() == net.minecraft.world.entity.HumanoidArm.RIGHT)
+                net.minecraft.world.entity.HumanoidArm.LEFT
+            else
+                net.minecraft.world.entity.HumanoidArm.RIGHT
+        )
+    }
+}
+
