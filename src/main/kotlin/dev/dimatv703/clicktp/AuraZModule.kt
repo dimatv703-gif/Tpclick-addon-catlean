@@ -18,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "killaura")) {
+object AuraZModule : AddonModule("auraZ", "misc", listOf("auraz", "aura-z", "killaura")) {
     private var range by setting("Range", 3.1f, 1.0f..6.0f)
     private var throughWallsRange by setting("ThroughWallsRange", 3.1f, 0.0f..6.0f)
     private var fov by setting("FOV", 180, 1..180)
