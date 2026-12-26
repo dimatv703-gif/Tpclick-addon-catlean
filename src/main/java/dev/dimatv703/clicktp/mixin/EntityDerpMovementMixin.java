@@ -11,9 +11,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(Entity.class)
 public abstract class EntityDerpMovementMixin {
     /**
-     * Match LiquidBounce's SILENT movement correction:
-     * calculate the local player's movement vector using the spoofed server yaw.
-     * This keeps movement input and the rotation sent by LocalPlayer in sync.
+     * Match LiquidBounce's silent movement correction by calculating the
+     * local player's movement vector against the yaw sent to the server.
      */
     @Redirect(
         method = "moveRelative",
@@ -23,9 +22,10 @@ public abstract class EntityDerpMovementMixin {
         )
     )
     private Vec3 clicktp$correctDerpMovement(Vec3 input, float speed, float yaw) {
-        if ((Object) this == Minecraft.getInstance().player && DerpModule.enabledForPackets) {
-            return Entity.getInputVector(input, speed, DerpModule.spoofYaw);
-        }
-        return Entity.getInputVector(input, speed, yaw);
+        float correctedYaw = (Object) this == Minecraft.getInstance().player
+            && DerpModule.enabledForPackets
+            ? DerpModule.spoofYaw
+            : yaw;
+        return EntityInputVectorInvoker.clicktp$invokeGetInputVector(input, speed, correctedYaw);
     }
 }
