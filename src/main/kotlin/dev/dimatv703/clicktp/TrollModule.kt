@@ -17,19 +17,31 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
     private var delaySeconds by setting("Delay", 5, 1..30)
     private var serverMode by setting("Server", ChatMode.FUNNY_GAME)
 
+    @Volatile
+    private var runId = 0L
+    @Volatile
+    private var runningPlayerId: java.util.UUID? = null
+    @Volatile
+    private var runningTarget: String? = null
+
     private val messageFile: Path
         get() = FabricLoader.getInstance().gameDir
             .resolve("CatleanAddons")
             .resolve("ebattesratte.txt")
 
     init {
-        // Client-side command: .troll <player>. The command itself is never sent to the server.
         ClientSendMessageEvents.ALLOW_CHAT.register { message ->
-            if (!message.startsWith(".troll", ignoreCase = true)) {
-                true
-            } else {
-                handleCommand(message)
-                false
+            when {
+                message.trim().equals(".stop", ignoreCase = true) -> {
+                    stopTrolling()
+                    false
+                }
+                message.trim().equals(".troll", ignoreCase = true) ||
+                    message.trim().startsWith(".troll ", ignoreCase = true) -> {
+                    handleCommand(message)
+                    false
+                }
+                else -> true
             }
         }
     }
@@ -51,34 +63,77 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
             return
         }
 
-        val line = loadMessages().randomOrNull()
-        if (line == null) {
+        if (loadMessages().isEmpty()) {
             player.sendSystemMessage(Component.literal("Файл ebattesratte.txt пуст или недоступен."))
             return
         }
 
-        val message = "$targetName $line".trim().take(200)
-        if (message.isEmpty()) {
-            player.sendSystemMessage(Component.literal("Сообщение пустое."))
-            return
-        }
-
+        // Starting another target replaces the currently running troll loop.
+        val id = ++runId
         val playerId = player.uuid
-        val waitSeconds = delaySeconds
+        runningPlayerId = playerId
+        runningTarget = targetName
+        val interval = delaySeconds
         val selectedMode = serverMode
-        player.sendSystemMessage(Component.literal("Troll для $targetName отправится через $waitSeconds сек."))
 
-        CompletableFuture.delayedExecutor(waitSeconds.toLong(), TimeUnit.SECONDS).execute {
-            mc.execute {
-                val current = mc.player
-                if (current == null || current.uuid != playerId || mc.level == null) return@execute
-                when (selectedMode) {
-                    ChatMode.FUNNY_GAME -> current.connection.sendChat("!$message")
-                    ChatMode.OLD_SERVER -> current.connection.sendChat(">$message")
-                    ChatMode.LOCAL -> current.connection.sendChat(message)
-                    ChatMode.DIRECT_MESSAGE -> current.connection.sendCommand("msg $targetName $message")
+        player.sendSystemMessage(
+            Component.literal("Троллинг $targetName запущен. Интервал: $interval сек. Остановка: .stop")
+        )
+        scheduleMessage(id, playerId, targetName, interval, selectedMode)
+    }
+
+    private fun stopTrolling() {
+        val mc = Minecraft.getInstance()
+        val player = mc.player
+        ++runId
+        val target = runningTarget
+        runningTarget = null
+        runningPlayerId = null
+        player?.sendSystemMessage(
+            Component.literal(if (target != null) "Троллинг $target остановлен." else "Троллинг не запущен.")
+        )
+    }
+
+    private fun scheduleMessage(
+        id: Long,
+        playerId: java.util.UUID,
+        targetName: String,
+        interval: Int,
+        selectedMode: ChatMode
+    ) {
+        CompletableFuture.delayedExecutor(interval.toLong(), TimeUnit.SECONDS).execute {
+            Minecraft.getInstance().execute {
+                val mc = Minecraft.getInstance()
+                val player = mc.player
+                if (id != runId || player == null || player.uuid != playerId || mc.level == null) {
+                    if (id == runId) {
+                        ++runId
+                        runningTarget = null
+                        runningPlayerId = null
+                    }
+                    return@execute
                 }
-                current.sendSystemMessage(Component.literal("Troll-сообщение отправлено для $targetName."))
+
+                val line = loadMessages().randomOrNull()
+                if (line == null) {
+                    ++runId
+                    runningTarget = null
+                    runningPlayerId = null
+                    player.sendSystemMessage(Component.literal("Файл ebattesratte.txt пуст или недоступен. Троллинг остановлен."))
+                    return@execute
+                }
+
+                val message = "$targetName $line".trim().take(200)
+                when (selectedMode) {
+                    ChatMode.FUNNY_GAME -> player.connection.sendChat("!$message")
+                    ChatMode.OLD_SERVER -> player.connection.sendChat(">$message")
+                    ChatMode.LOCAL -> player.connection.sendChat(message)
+                    ChatMode.DIRECT_MESSAGE -> player.connection.sendCommand("msg $targetName $message")
+                }
+
+                if (id == runId) {
+                    scheduleMessage(id, playerId, targetName, interval, selectedMode)
+                }
             }
         }
     }
