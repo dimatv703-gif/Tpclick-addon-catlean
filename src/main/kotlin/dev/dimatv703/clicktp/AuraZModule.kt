@@ -5,8 +5,6 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.monster.Monster
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.animal.Animal
-import net.minecraft.world.entity.npc.Villager
-import net.minecraft.world.entity.monster.Slime
 import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.ShieldItem
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
@@ -148,8 +146,9 @@ object AuraZModule : AddonModule("auraZ", "combat", listOf("auraz", "aura-z", "k
         if (entity is Player) {
             if (!players || entity.isCreative && ignoreCreative || entity.isInvisible && ignoreInvisible) return false
         } else {
-            if (entity is Villager && !villagers) return false
-            if (entity is Slime && !slimes) return false
+            val entityTypeName = entity.javaClass.simpleName
+            if (entityTypeName.contains("Villager") && !villagers) return false
+            if (entityTypeName.contains("Slime") && !slimes) return false
             if (entity is Animal && !animals) return false
             if (entity is Monster && !hostiles) return false
             if (!entityTypeName.contains("Villager") && !entityTypeName.contains("Slime") && entity !is Animal && entity !is Monster && !mobs) return false
