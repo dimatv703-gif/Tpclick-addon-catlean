@@ -88,9 +88,9 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
             Files.createDirectories(messageFile.parent)
             if (!messageFile.exists()) {
                 messageFile.writeText(
-                    "# Одна строка = один вариант сообщения. Ник цели автоматически добавляется в начало.\\n" +
-                    "хорошая игра!\\n" +
-                    "GG!\\n"
+                    "# Одна строка = один вариант сообщения. Ник цели автоматически добавляется в начало.\n" +
+                    "хорошая игра!\n" +
+                    "GG!\n"
                 )
             }
             messageFile.readLines()
