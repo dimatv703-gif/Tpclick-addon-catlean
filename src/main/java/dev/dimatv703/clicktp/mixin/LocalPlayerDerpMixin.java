@@ -4,37 +4,33 @@ import dev.dimatv703.clicktp.DerpModule;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerDerpMixin {
-    // Change only arguments passed by vanilla sendPosition(); never send packets ourselves.
-    @ModifyArgs(
-        method = "sendPosition",
+    // Match LiquidBounce's silent-rotation approach: alter vanilla getter results
+    // both when sending movement and when vanilla updates its last-rotation state.
+    // No extra movement packets are created and local camera/input are untouched.
+
+    @Redirect(
+        method = {"sendPosition", "tick"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket$PosRot;<init>(DDDFFZZ)V"
+            target = "Lnet/minecraft/client/player/LocalPlayer;getYRot()F"
         )
     )
-    private void clicktp$spoofPositionRotation(Args args) {
-        if (DerpModule.enabledForPackets) {
-            args.set(3, DerpModule.spoofYaw);
-            args.set(4, DerpModule.spoofPitch);
-        }
+    private float clicktp$spoofYaw(LocalPlayer player) {
+        return DerpModule.enabledForPackets ? DerpModule.spoofYaw : player.getYRot();
     }
 
-    @ModifyArgs(
-        method = "sendPosition",
+    @Redirect(
+        method = {"sendPosition", "tick"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket$Rot;<init>(FFZZ)V"
+            target = "Lnet/minecraft/client/player/LocalPlayer;getXRot()F"
         )
     )
-    private void clicktp$spoofRotationOnly(Args args) {
-        if (DerpModule.enabledForPackets) {
-            args.set(0, DerpModule.spoofYaw);
-            args.set(1, DerpModule.spoofPitch);
-        }
+    private float clicktp$spoofPitch(LocalPlayer player) {
+        return DerpModule.enabledForPackets ? DerpModule.spoofPitch : player.getXRot();
     }
 }
