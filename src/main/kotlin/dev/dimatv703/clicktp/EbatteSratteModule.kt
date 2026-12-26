@@ -64,7 +64,7 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         if (System.currentTimeMillis() - lastMessageAt < delaySeconds * 1000L) return
 
         val line = loadMessages().randomOrNull() ?: return
-        val message = line.replace("{player}", target.name.string).trim().take(200)
+        val message = line.replace("%player%", target.name.string).trim().take(200)
         if (message.isEmpty()) return
 
         when (serverMode) {
@@ -81,9 +81,9 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
             Files.createDirectories(messageFile.parent)
             if (!messageFile.exists()) {
                 messageFile.writeText(
-                    "# Одна строка = один вариант сообщения. Можно использовать {player} для ника цели.\n" +
-                    "{player}, хорошая игра!\n" +
-                    "GG, {player}!\n"
+                    "# Одна строка = один вариант сообщения. Можно использовать %player% для ника цели.\n" +
+                    "%player%, хорошая игра!\n" +
+                    "GG, %player%!\n"
                 )
             }
             messageFile.readLines()
