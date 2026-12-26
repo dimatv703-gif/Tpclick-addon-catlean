@@ -126,9 +126,7 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
                 val message = "$targetName $line".trim().take(200)
                 when (selectedMode) {
                     ChatMode.FUNNY_GAME -> player.connection.sendChat("!$message")
-                    ChatMode.OLD_SERVER -> player.connection.sendChat(">$message")
                     ChatMode.LOCAL -> player.connection.sendChat(message)
-                    ChatMode.DIRECT_MESSAGE -> player.connection.sendCommand("msg $targetName $message")
                 }
 
                 if (id == runId) {
@@ -158,8 +156,6 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
 
     private enum class ChatMode {
         FUNNY_GAME,
-        OLD_SERVER,
-        DIRECT_MESSAGE,
         LOCAL
     }
 }
