@@ -1,8 +1,11 @@
 package dev.dimatv703.clicktp
 
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.util.ActionResult
 import su.catlean.api.addon.feature.AddonModule
 import su.catlean.api.event.events.player.PlayerUpdateEvent
 import su.catlean.gofra.Flow
@@ -16,9 +19,10 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
     private var delaySeconds by setting("Delay", 5, 1..30)
     private var serverMode by setting("Server", ChatMode.FUNNY_GAME)
 
-    private var trackedTarget: Player? = null
-    private var trackedHurtTime = 0
-    private var trackedHealth = 0.0f
+    private var pendingTarget: Player? = null
+    private var pendingHealth = 0.0f
+    private var pendingHurtTime = 0
+    private var pendingTicks = 0
     private var lastMessageAt = 0L
 
     private val messageFile: Path
@@ -26,10 +30,22 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
             .resolve("CatleanAddons")
             .resolve("ebattesratte.txt")
 
+    init {
+        // Capture the exact entity passed to the vanilla attack action instead of relying on the crosshair.
+        AttackEntityCallback.EVENT.register { player, world, hand, entity, hitResult ->
+            if (player === Minecraft.getInstance().player && entity is Player) {
+                pendingTarget = entity
+                pendingHealth = entity.health
+                pendingHurtTime = entity.hurtTime
+                pendingTicks = 12
+            }
+            ActionResult.PASS
+        }
+    }
+
     override fun onDisable() {
-        trackedTarget = null
-        trackedHurtTime = 0
-        trackedHealth = 0.0f
+        pendingTarget = null
+        pendingTicks = 0
         lastMessageAt = 0L
     }
 
@@ -38,32 +54,26 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         if (mc.level == null) {
-            trackedTarget = null
+            pendingTarget = null
+            pendingTicks = 0
             return
         }
 
-        val target = mc.crosshairPickEntity as? Player
-        if (target == null || target.isRemoved) {
-            trackedTarget = null
+        val target = pendingTarget ?: return
+        if (target.isRemoved || pendingTicks <= 0) {
+            pendingTarget = null
+            pendingTicks = 0
             return
         }
+        pendingTicks--
 
-        // Start tracking whenever a player enters the crosshair.
-        if (trackedTarget !== target) {
-            trackedTarget = target
-            trackedHurtTime = target.hurtTime
-            trackedHealth = target.health
-            return
-        }
-
-        // Server-confirmed damage is visible as a health drop or a hurt-time reset.
-        val wasHit = target.health + 0.001f < trackedHealth ||
-            target.hurtTime > trackedHurtTime
-
-        trackedHealth = target.health
-        trackedHurtTime = target.hurtTime
+        // Wait for the server's entity update confirming damage.
+        val wasHit = target.health + 0.001f < pendingHealth ||
+            target.hurtTime > pendingHurtTime
         if (!wasHit) return
 
+        pendingTarget = null
+        pendingTicks = 0
         val now = System.currentTimeMillis()
         if (now - lastMessageAt < delaySeconds * 1000L) return
 
@@ -83,9 +93,9 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
             Files.createDirectories(messageFile.parent)
             if (!messageFile.exists()) {
                 messageFile.writeText(
-                    "# Одна строка = один вариант сообщения. Ник атакованного игрока автоматически добавляется в начало.\n" +
-                    "хорошая игра!\n" +
-                    "GG!\n"
+                    "# Одна строка = один вариант сообщения. Ник атакованного игрока автоматически добавляется в начало.\\n" +
+                    "хорошая игра!\\n" +
+                    "GG!\\n"
                 )
             }
             messageFile.readLines()
