@@ -57,7 +57,7 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
             return
         }
 
-        val message = line.replace("%player%", targetName).trim().take(200)
+        val message = "$targetName $line".trim().take(200)
         if (message.isEmpty()) {
             player.sendSystemMessage(Component.literal("Сообщение пустое."))
             return
@@ -88,9 +88,9 @@ object TrollModule : AddonModule("troll", "misc", listOf("trollmessage")) {
             Files.createDirectories(messageFile.parent)
             if (!messageFile.exists()) {
                 messageFile.writeText(
-                    "# Одна строка = один вариант сообщения. Используй %player% для ника цели.\n" +
-                    "%player%, хорошая игра!\n" +
-                    "GG, %player%!\n"
+                    "# Одна строка = один вариант сообщения. Ник цели автоматически добавляется в начало.\\n" +
+                    "хорошая игра!\\n" +
+                    "GG!\\n"
                 )
             }
             messageFile.readLines()
