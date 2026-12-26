@@ -81,9 +81,9 @@ object EbatteSratteModule : AddonModule("ebatte-sratte", "misc", listOf("ebatte"
             Files.createDirectories(messageFile.parent)
             if (!messageFile.exists()) {
                 messageFile.writeText(
-                    "# Одна строка = один вариант сообщения. Ник атакованного игрока автоматически добавляется в начало.\\n" +
-                    "хорошая игра!\\n" +
-                    "GG!\\n"
+                    "# Одна строка = один вариант сообщения. Ник атакованного игрока автоматически добавляется в начало.\n" +
+                    "хорошая игра!\n" +
+                    "GG!\n"
                 )
             }
             messageFile.readLines()
