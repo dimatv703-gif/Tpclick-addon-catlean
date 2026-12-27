@@ -74,6 +74,7 @@ public final class YaMuzikScreen extends Screen {
         activeTab = tab;
         status = "Введи запрос и нажми «Найти»";
         tracks.clear();
+        currentTrack = -1;
         listOffset = 0;
         refreshTrackButtons();
     }
@@ -228,7 +229,7 @@ public final class YaMuzikScreen extends Screen {
         graphics.fill(left + 8, 121, left + panelWidth - 8, height - 116, 0xAA0D131D);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, Component.literal(status), width / 2, height - 105, 0xFFE0E7F0);
-        graphics.centeredText(font, Component.literal("Громкость  " + Math.round(YaMuzikAudio.getVolume() * 100) + "%"), left + 185, height - 48, 0xFFB7C7DA);
+        graphics.centeredText(font, Component.literal("Громкость  " + Math.round(YaMuzikAudio.getVolume() * 100) + "%"), left + panelWidth - 140, height - 48, 0xFFB7C7DA);
         YandexMusicClient.Track playing = YaMuzikState.getCurrent();
         if (playing != null) {
             String now = playing.artists() + " — " + playing.title();
