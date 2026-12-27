@@ -18,12 +18,13 @@ public final class YaMuzikWidget extends AddonWidget {
         }
 
         Minecraft client = Minecraft.getInstance();
-        String title = track.title();
+        String title = track.artists().isBlank() ? track.title() : track.artists() + " — " + track.title();
         int maxWidth = 220;
         while (!title.isEmpty() && client.font.width(title) > maxWidth) {
             title = title.substring(0, title.length() - 1);
         }
-        if (!title.equals(track.title())) {
+        String fullTitle = track.artists().isBlank() ? track.title() : track.artists() + " — " + track.title();
+        if (!title.equals(fullTitle)) {
             while (!title.isEmpty() && client.font.width(title + "…") > maxWidth) {
                 title = title.substring(0, title.length() - 1);
             }
