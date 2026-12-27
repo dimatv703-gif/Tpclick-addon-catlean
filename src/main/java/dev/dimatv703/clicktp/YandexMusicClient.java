@@ -159,7 +159,10 @@ public final class YandexMusicClient {
         List<Track> out = new ArrayList<>();
         for (int from = 0; from < ids.size(); from += 50) {
             List<String> batch = ids.subList(from, Math.min(ids.size(), from + 50));
-            String body = form(Map.of("track-ids", String.join(",", batch), "with-positions", "true"));
+            StringJoiner fields = new StringJoiner("&");
+            for (String id : batch) fields.add(enc("track-ids") + "=" + enc(id));
+            fields.add(enc("with-positions") + "=true");
+            String body = fields.toString();
             HttpRequest request = HttpRequest.newBuilder(URI.create(API + "/tracks"))
                     .timeout(Duration.ofSeconds(25)).header("Authorization", "OAuth " + token)
                     .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
