@@ -22,11 +22,16 @@ public final class YaMuzikClient implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("clicktp_catlean", "yamuzik_widget"), (graphics, delta) -> {
             Minecraft client = Minecraft.getInstance();
             if (client.player == null || client.gui.screen() != null || YaMuzikState.getCurrent() == null) return;
-            String line = "♫ " + YaMuzikState.getCurrent().artists() + " — " + YaMuzikState.getCurrent().title();
-            if (line.length() > 48) line = line.substring(0, 47) + "…";
-            graphics.fill(8, 8, 218, 34, 0xB9000000);
-            graphics.text(client.font, "YaMuzik", 14, 11, 0xFFFF5555, true);
-            graphics.text(client.font, line, 14, 22, 0xFFFFFFFF, true);
+            String title = YaMuzikState.getCurrent().title();
+            int maxWidth = 220;
+            if (client.font.width(title) > maxWidth) {
+                while (!title.isEmpty() && client.font.width(title + "…") > maxWidth)
+                    title = title.substring(0, title.length() - 1);
+                title += "…";
+            }
+            int widgetWidth = client.font.width(title) + 16;
+            graphics.fill(8, 8, 8 + widgetWidth, 29, 0xB9000000);
+            graphics.text(client.font, title, 16, 15, 0xFFFFFFFF, true);
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenu.consumeClick()) {
