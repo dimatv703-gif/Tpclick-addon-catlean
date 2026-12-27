@@ -24,6 +24,7 @@ object ClickTPAddon : CatLeanAddon {
         register("Derp") { api.registry.registerModule(DerpModule) }
         register("HandDerp") { api.registry.registerModule(HandDerpModule) }
         register("SpiderG") { api.registry.registerModule(SpiderGModule) }
+        register("YaMuzik") { api.registry.registerModule(YaMuzikModule.INSTANCE) }
 
         api.logger("clicktp").info("ClickTP addon loaded")
     }
