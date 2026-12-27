@@ -193,21 +193,46 @@ public final class YandexMusicClient {
     }
 
     public static String streamUrl(Track track) throws Exception {
-        JsonArray variants = getArray("/tracks/" + enc(track.trackId()) + "/download-info");
+        // Yandex's download-info endpoint expects the plain track ID. The
+        // id:albumId form is only used by library/list endpoints.
+        JsonArray variants = getArray("/tracks/" + enc(track.id()) + "/download-info");
         if (variants == null) throw new IOException("Сервис не вернул варианты аудио.");
         JsonObject best = null;
         for (JsonElement el : variants) {
+            if (!el.isJsonObject()) continue;
             JsonObject v = el.getAsJsonObject();
-            if (!"mp3".equalsIgnoreCase(str(v, "codec")) || bool(v, "preview")) continue;
-            if (best == null || integer(v, "bitrateInKbps") > integer(best, "bitrateInKbps")) best = v;
+            if (!"mp3".equalsIgnoreCase(str(v, "codec"))) continue;
+            if (best == null
+                    || (bool(best, "preview") && !bool(v, "preview"))
+                    || (bool(best, "preview") == bool(v, "preview")
+                        && integer(v, "bitrateInKbps") > integer(best, "bitrateInKbps"))) best = v;
         }
-        if (best == null) throw new IOException("Нет доступного MP3-потока. Проверь подписку Яндекс Плюс.");
-        String xmlUrl = str(best, "downloadInfoUrl");
-        HttpRequest req = HttpRequest.newBuilder(URI.create(xmlUrl)).timeout(Duration.ofSeconds(20)).GET().build();
-        String xml = HTTP.send(req, HttpResponse.BodyHandlers.ofString()).body();
-        String host = xmlValue(xml, "host"), path = xmlValue(xml, "path"), ts = xmlValue(xml, "ts"), salt = xmlValue(xml, "s");
+        if (best == null) throw new IOException("Яндекс не предоставил MP3 для этого трека.");
+        String downloadInfoUrl = str(best, "downloadInfoUrl");
+        if (downloadInfoUrl.isBlank()) throw new IOException("Яндекс не вернул адрес аудиофайла.");
+        String manifestUrl = downloadInfoUrl + (downloadInfoUrl.contains("?") ? "&" : "?") + "format=json";
+        HttpRequest req = HttpRequest.newBuilder(URI.create(manifestUrl))
+                .timeout(Duration.ofSeconds(20))
+                .header("User-Agent", "Yandex-Music-API")
+                .header("Accept", "application/json")
+                .GET().build();
+        HttpResponse<String> response = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) throw new IOException("Не удалось получить манифест аудио: HTTP " + response.statusCode());
+        JsonObject info;
+        try {
+            info = JsonParser.parseString(response.body()).getAsJsonObject();
+        } catch (RuntimeException malformed) {
+            throw new IOException("Яндекс вернул некорректный манифест аудио.", malformed);
+        }
+        String host = str(info, "host");
+        String path = str(info, "path");
+        String timestamp = str(info, "ts");
+        String salt = str(info, "s");
+        if (host.isBlank() || !path.startsWith("/") || !timestamp.matches("[0-9a-fA-F]{1,32}") || salt.isBlank()) {
+            throw new IOException("Яндекс вернул неполные данные аудиопотока.");
+        }
         String sign = md5("XGRlBW9FXlekgbPrRHuSiA" + path.substring(1) + salt);
-        return "https://" + host + "/get-mp3/" + sign + "/" + ts + path;
+        return "https://" + host + "/get-mp3/" + sign + "/" + timestamp + path;
     }
 
     private static JsonObject get(String path) throws Exception {
