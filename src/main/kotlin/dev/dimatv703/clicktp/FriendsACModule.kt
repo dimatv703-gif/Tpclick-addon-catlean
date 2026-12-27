@@ -2,7 +2,6 @@ package dev.dimatv703.clicktp
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.Component
 import su.catlean.api.addon.feature.AddonModule
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
