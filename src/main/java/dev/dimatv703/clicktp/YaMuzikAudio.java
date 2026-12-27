@@ -1,5 +1,10 @@
 package dev.dimatv703.clicktp;
 
+import javazoom.jl.decoder.Bitstream;
+import javazoom.jl.decoder.Decoder;
+import javazoom.jl.decoder.Header;
+import javazoom.jl.decoder.SampleBuffer;
+
 import javax.sound.sampled.*;
 import java.io.BufferedInputStream;
 import java.net.URL;
@@ -25,48 +30,64 @@ public final class YaMuzikAudio {
         paused = false;
         worker = new Thread(() -> {
             SourceDataLine output = null;
+            Bitstream bitstream = null;
             try {
                 URLConnection connection = new URL(url).openConnection();
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(30000);
                 connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
                 connection.setRequestProperty("Accept", "audio/mpeg,audio/*;q=0.9,*/*;q=0.8");
-                try (BufferedInputStream network = new BufferedInputStream(connection.getInputStream(), 65536);
-                     AudioInputStream encoded = AudioSystem.getAudioInputStream(network)) {
-                    AudioFormat source = encoded.getFormat();
-                    if (source.getChannels() < 1 || source.getChannels() > 2 || source.getSampleRate() <= 0) {
-                        throw new UnsupportedAudioFileException("Неподдерживаемый формат: " + source);
-                    }
-                    AudioFormat pcm = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED,
-                            source.getSampleRate(), 16, source.getChannels(),
-                            source.getChannels() * 2, source.getSampleRate(), false);
-                    try (AudioInputStream decoded = AudioSystem.getAudioInputStream(pcm, encoded)) {
-                        DataLine.Info info = new DataLine.Info(SourceDataLine.class, pcm);
-                        output = (SourceDataLine) AudioSystem.getLine(info);
-                        line = output;
-                        output.open(pcm, 65536);
-                        output.start();
-                        byte[] buffer = new byte[16384];
-                        int read;
-                        boolean announced = false;
-                        while (generation == GENERATION.get() && !STOP.get()
-                                && (read = decoded.read(buffer, 0, buffer.length)) != -1) {
-                            if (read == 0) continue;
-                            applyVolume(buffer, read, volume);
-                            int offset = 0;
-                            while (offset < read && generation == GENERATION.get() && !STOP.get()) {
-                                offset += output.write(buffer, offset, read - offset);
-                            }
-                            if (!announced && generation == GENERATION.get() && !STOP.get()) {
-                                announced = true;
-                                started.run();
-                            }
+                String contentType = connection.getContentType();
+                bitstream = new Bitstream(new BufferedInputStream(connection.getInputStream(), 65536));
+                Decoder decoder = new Decoder();
+                boolean announced = false;
+                Header header;
+                while (generation == GENERATION.get() && !STOP.get() && (header = bitstream.readFrame()) != null) {
+                    try {
+                        SampleBuffer samples = (SampleBuffer) decoder.decodeFrame(header, bitstream);
+                        int channels = samples.getChannelCount();
+                        int sampleRate = samples.getSampleFrequency();
+                        if (channels < 1 || channels > 2 || sampleRate <= 0) {
+                            throw new UnsupportedAudioFileException("Неподдерживаемый MP3-параметр: " + sampleRate + " Hz, каналов: " + channels);
                         }
-                        if (generation == GENERATION.get() && !STOP.get()) {
-                            output.drain();
-                            finished.run();
+                        if (output == null) {
+                            AudioFormat pcm = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED,
+                                    sampleRate, 16, channels, channels * 2, sampleRate, false);
+                            DataLine.Info info = new DataLine.Info(SourceDataLine.class, pcm);
+                            output = (SourceDataLine) AudioSystem.getLine(info);
+                            line = output;
+                            output.open(pcm, 65536);
+                            output.start();
                         }
+                        short[] pcmSamples = samples.getBuffer();
+                        int count = samples.getBufferLength();
+                        byte[] pcmBytes = new byte[count * 2];
+                        float gain = volume;
+                        for (int i = 0; i < count; i++) {
+                            int sample = Math.max(Short.MIN_VALUE,
+                                    Math.min(Short.MAX_VALUE, (int) (pcmSamples[i] * gain)));
+                            pcmBytes[i * 2] = (byte) sample;
+                            pcmBytes[i * 2 + 1] = (byte) (sample >> 8);
+                        }
+                        int offset = 0;
+                        while (offset < pcmBytes.length && generation == GENERATION.get() && !STOP.get()) {
+                            offset += output.write(pcmBytes, offset, pcmBytes.length - offset);
+                        }
+                        if (!announced && generation == GENERATION.get() && !STOP.get()) {
+                            announced = true;
+                            started.run();
+                        }
+                    } finally {
+                        bitstream.closeFrame();
                     }
+                }
+                if (!announced) {
+                    throw new UnsupportedAudioFileException("В ответе нет декодируемых MP3-кадров (Content-Type: "
+                            + (contentType == null ? "не указан" : contentType) + "). Возможно, сервер вернул HTML/ошибку вместо аудио.");
+                }
+                if (generation == GENERATION.get() && !STOP.get() && output != null) {
+                    output.drain();
+                    finished.run();
                 }
             } catch (Exception | LinkageError e) {
                 if (generation == GENERATION.get() && !STOP.get()) {
@@ -74,6 +95,9 @@ public final class YaMuzikAudio {
                     error.accept("Ошибка аудио (" + e.getClass().getSimpleName() + "): " + detail);
                 }
             } finally {
+                if (bitstream != null) {
+                    try { bitstream.close(); } catch (Exception ignored) {}
+                }
                 if (output != null) {
                     try { output.stop(); } catch (Exception ignored) {}
                     try { output.flush(); } catch (Exception ignored) {}
@@ -121,14 +145,5 @@ public final class YaMuzikAudio {
     public static boolean isPlaying() {
         SourceDataLine active = line;
         return active != null && !STOP.get();
-    }
-
-    private static void applyVolume(byte[] data, int length, float gain) {
-        for (int i = 0; i + 1 < length; i += 2) {
-            int sample = (short) ((data[i + 1] << 8) | (data[i] & 0xff));
-            sample = Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, (int) (sample * gain)));
-            data[i] = (byte) sample;
-            data[i + 1] = (byte) (sample >> 8);
-        }
     }
 }
