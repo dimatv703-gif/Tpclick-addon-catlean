@@ -121,7 +121,7 @@ public final class YaMuzikScreen extends Screen {
         java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             try { return task.call(); } catch (Exception e) { throw new RuntimeException(e); }
         }).whenComplete((loaded, error) -> Minecraft.getInstance().execute(() -> {
-            if (activeTab.equals("Лайкнутые")) likesLoading = false;
+            likesLoading = false;
             if (error != null) {
                 Throwable cause = error.getCause() == null ? error : error.getCause();
                 status = "Не удалось загрузить: " + cause.getMessage();
