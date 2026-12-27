@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import su.catlean.api.addon.feature.AddonWidget;
 import su.catlean.api.addon.feature.AddonWidgetContext;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class FriendsOnlineWidget extends AddonWidget {
@@ -15,32 +16,41 @@ public final class FriendsOnlineWidget extends AddonWidget {
     public void render(AddonWidgetContext context) {
         Minecraft client = Minecraft.getInstance();
         List<String> friends = FriendsACModule.INSTANCE.getOnlineFriends();
-        String line;
+        List<String> lines = new ArrayList<>();
+
         if (client.player == null || client.level == null) {
-            line = "Friends: not connected";
-        } else if (friends.isEmpty()) {
-            line = "Friends online: 0";
+            lines.add("Friends: not connected");
         } else {
-            String names = String.join(", ", friends);
-            line = "Friends online (" + friends.size() + "): " + names;
-        }
-
-        int maxWidth = 240;
-        while (!line.isEmpty() && client.font.width(line) > maxWidth) {
-            line = line.substring(0, line.length() - 1);
-        }
-        if (!line.equals(client.player == null || client.level == null
-                ? "Friends: not connected"
-                : friends.isEmpty() ? "Friends online: 0"
-                : "Friends online (" + friends.size() + "): " + String.join(", ", friends))) {
-            while (!line.isEmpty() && client.font.width(line + "…") > maxWidth) {
-                line = line.substring(0, line.length() - 1);
+            lines.add("Friends online (" + friends.size() + "):");
+            if (friends.isEmpty()) {
+                lines.add("No friends online");
+            } else {
+                for (String friend : friends) {
+                    String line = "• " + friend;
+                    int maxWidth = 220;
+                    while (!line.isEmpty() && client.font.width(line) > maxWidth) {
+                        line = line.substring(0, line.length() - 1);
+                    }
+                    if (!line.equals("• " + friend)) {
+                        while (!line.isEmpty() && client.font.width(line + "…") > maxWidth) {
+                            line = line.substring(0, line.length() - 1);
+                        }
+                        line += "…";
+                    }
+                    lines.add(line);
+                }
             }
-            line += "…";
         }
 
-        context.drawSingleLine("♧  " + line);
-        context.setBounds(client.font.width("♧  " + line) + 4.0f, client.font.lineHeight + 2.0f);
+        String text = "♧  " + String.join("\n", lines);
+        context.drawSingleLine(text);
+
+        int width = 0;
+        for (String line : lines) {
+            width = Math.max(width, client.font.width(line));
+        }
+        context.setBounds(Math.min(240, width + 24) + 4.0f,
+                (lines.size() * client.font.lineHeight) + 2.0f);
     }
 
     @Override
