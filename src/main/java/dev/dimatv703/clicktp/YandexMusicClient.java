@@ -26,7 +26,7 @@ public final class YandexMusicClient {
 
     private YandexMusicClient() {}
 
-    public record Track(String id, String title, String artists, String cover, long durationMs) {
+    public record Track(String id, String trackId, String title, String artists, String cover, long durationMs) {
         @Override public String toString() { return artists + " — " + title; }
     }
     public record DeviceCode(String userCode, String verificationUrl, int interval, int expiresIn) {}
@@ -119,8 +119,8 @@ public final class YandexMusicClient {
     }
 
     public static void markWaveTrackPlayed(Track track) {
-        if (track == null || track.id() == null || track.id().isBlank()) return;
-        if (!waveQueue.contains(track.id())) waveQueue.add(track.id());
+        if (track == null || track.trackId() == null || track.trackId().isBlank()) return;
+        if (!waveQueue.contains(track.trackId())) waveQueue.add(track.trackId());
     }
 
     private static List<Track> parseWaveSequence(JsonArray sequence) {
@@ -190,7 +190,7 @@ public final class YandexMusicClient {
     }
 
     public static String streamUrl(Track track) throws Exception {
-        JsonArray variants = get("/tracks/" + enc(track.id()) + "/download-info").getAsJsonArray("downloadInfo");
+        JsonArray variants = get("/tracks/" + enc(track.trackId()) + "/download-info").getAsJsonArray("downloadInfo");
         if (variants == null) throw new IOException("Сервис не вернул варианты аудио.");
         JsonObject best = null;
         for (JsonElement el : variants) {
@@ -262,8 +262,13 @@ public final class YandexMusicClient {
         String cover = "";
         JsonArray albums = obj.getAsJsonArray("albums");
         if (albums != null && !albums.isEmpty()) cover = str(albums.get(0).getAsJsonObject(), "coverUri").replace("%%", "200x200");
+        String trackId = id;
+        if (albums != null && !albums.isEmpty()) {
+            String albumId = str(albums.get(0).getAsJsonObject(), "id");
+            if (!albumId.isBlank()) trackId = id + ":" + albumId;
+        }
         long duration = obj.has("durationMs") ? obj.get("durationMs").getAsLong() : 0L;
-        return new Track(id, title, artists.toString(), cover, duration);
+        return new Track(id, trackId, title, artists.toString(), cover, duration);
     }
 
     private static String loadToken() {
