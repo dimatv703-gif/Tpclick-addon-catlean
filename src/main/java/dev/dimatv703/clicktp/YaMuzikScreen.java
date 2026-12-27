@@ -142,7 +142,7 @@ public final class YaMuzikScreen extends Screen {
         for (int row = 0; row < visibleRows && listOffset + row < tracks.size(); row++) {
             int index = listOffset + row;
             YandexMusicClient.Track track = tracks.get(index);
-            String label = (index == currentTrack ? "♫  " : "▶  ") + track.artists() + " — " + track.title();
+            String label = track.artists() + " — " + track.title();
             if (label.length() > 60) label = label.substring(0, 57) + "…";
             Button button = Button.builder(Component.literal(label), b -> play(index))
                     .bounds(left + 10, 124 + row * 25, panelWidth - 20, 22).build();
@@ -224,19 +224,25 @@ public final class YaMuzikScreen extends Screen {
         int panelWidth = Math.min(500, width - 32);
         int left = (width - panelWidth) / 2;
         graphics.fill(0, 0, width, height, 0x99050910);
-        graphics.fill(left, 22, left + panelWidth, height - 22, 0xF018202C);
-        graphics.fill(left, 22, left + panelWidth, 59, 0xFF202C3D);
-        graphics.centeredText(font, Component.literal("YaMuzik"), width / 2, 32, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal(activeTab + "  ·  " + tracks.size() + " треков"), width / 2, 111, 0xFFB7C7DA);
-        graphics.fill(left + 8, 121, left + panelWidth - 8, height - 116, 0xAA0D131D);
+        graphics.fill(left - 1, 21, left + panelWidth + 1, height - 21, 0xFF070B12);
+        graphics.fill(left, 22, left + panelWidth, height - 22, 0xF0141B28);
+        graphics.fill(left, 22, left + panelWidth, 62, 0xFF1C2638);
+        graphics.fill(left, 22, left + 3, height - 22, 0xFF9B65F5);
+        graphics.fill(left + 3, 59, left + panelWidth, 60, 0xFF34435B);
+        graphics.centeredText(font, Component.literal("CATLEAN  /  YA.MUZIK"), width / 2, 29, 0xFFB78CFF);
+        graphics.centeredText(font, Component.literal("Яндекс Музыка"), width / 2, 43, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal(activeTab + "  ·  " + tracks.size() + " треков"), width / 2, 111, 0xFFC5B2F4);
+        graphics.fill(left + 8, 121, left + panelWidth - 8, height - 116, 0xB8090E17);
+        graphics.fill(left + 8, 121, left + panelWidth - 8, 122, 0xFF35435A);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(font, Component.literal(status), width / 2, height - 105, 0xFFE0E7F0);
-        graphics.centeredText(font, Component.literal("Громкость  " + Math.round(YaMuzikAudio.getVolume() * 100) + "%"), left + panelWidth - 140, height - 48, 0xFFB7C7DA);
+        graphics.fill(left + 10, height - 112, left + panelWidth - 10, height - 94, 0xFF1C2636);
+        graphics.centeredText(font, Component.literal(status), width / 2, height - 105, 0xFFD5C7F5);
+        graphics.centeredText(font, Component.literal("ГРОМКОСТЬ  " + Math.round(YaMuzikAudio.getVolume() * 100) + "%"), left + panelWidth - 140, height - 48, 0xFFC5B2F4);
         YandexMusicClient.Track playing = YaMuzikState.getCurrent();
         if (playing != null) {
             String now = playing.artists() + " — " + playing.title();
             if (now.length() > 56) now = now.substring(0, 55) + "…";
-            graphics.centeredText(font, Component.literal("♫  " + now), width / 2, height - 72, 0xFF7ED6B1);
+            graphics.centeredText(font, Component.literal(now), width / 2, height - 72, 0xFFB78CFF);
         }
     }
 
