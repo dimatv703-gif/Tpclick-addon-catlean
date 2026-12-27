@@ -22,7 +22,7 @@ public final class YandexMusicClient {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final Gson GSON = new Gson();
     private static volatile String token = loadToken();
-    private static volatile String uid;
+    private static volatile String uid;\n    private static volatile String waveSessionId;\n    private static volatile String waveBatchId;\n    private static final java.util.concurrent.CopyOnWriteArrayList<String> waveQueue = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private YandexMusicClient() {}
 
@@ -93,9 +93,37 @@ public final class YandexMusicClient {
     }
 
     public static List<Track> myWave() throws Exception {
-        JsonObject root = get("/rotor/station/user:onyourwave/tracks?settings2=true");
-        JsonArray sequence = root.has("sequence") && root.get("sequence").isJsonArray()
-                ? root.getAsJsonArray("sequence") : null;
+        JsonObject body = new JsonObject();
+        JsonArray seeds = new JsonArray();
+        seeds.add("user:onyourwave");
+        body.add("seeds", seeds);
+        body.add("queue", new JsonArray());
+        body.addProperty("includeTracksInResponse", true);
+        JsonObject session = postApiJson("/rotor/session/new", body);
+        waveSessionId = str(session, "radioSessionId");
+        waveBatchId = str(session, "batchId");
+        waveQueue.clear();
+        if (waveSessionId.isBlank()) throw new IOException("Яндекс не создал сессию «Моя волна».");
+        return parseWaveSequence(session.getAsJsonArray("sequence"));
+    }
+
+    public static List<Track> nextWaveBatch() throws Exception {
+        if (waveSessionId == null || waveSessionId.isBlank()) return myWave();
+        JsonObject body = new JsonObject();
+        JsonArray queue = new JsonArray();
+        for (String id : waveQueue) queue.add(id);
+        body.add("queue", queue);
+        JsonObject batch = postApiJson("/rotor/session/" + enc(waveSessionId) + "/tracks", body);
+        if (batch.has("batchId")) waveBatchId = str(batch, "batchId");
+        return parseWaveSequence(batch.getAsJsonArray("sequence"));
+    }
+
+    public static void markWaveTrackPlayed(Track track) {
+        if (track == null || track.id() == null || track.id().isBlank()) return;
+        if (!waveQueue.contains(track.id())) waveQueue.add(track.id());
+    }
+
+    private static List<Track> parseWaveSequence(JsonArray sequence) {
         if (sequence == null) return List.of();
         List<Track> out = new ArrayList<>();
         for (JsonElement element : sequence) {
@@ -107,6 +135,23 @@ public final class YandexMusicClient {
             if (parsed != null) out.add(parsed);
         }
         return out;
+    }
+
+    private static JsonObject postApiJson(String path, JsonObject body) throws Exception {
+        if (!isAuthorized()) throw new IOException("Сначала войди в аккаунт Яндекс Музыки.");
+        HttpRequest request = HttpRequest.newBuilder(URI.create(API + path))
+                .timeout(Duration.ofSeconds(25)).header("Authorization", "OAuth " + token)
+                .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
+                .header("User-Agent", "Yandex-Music-API")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body))).build();
+        String response = HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body();
+        JsonObject wrapper = JsonParser.parseString(response).getAsJsonObject();
+        if (wrapper.has("error") && !wrapper.get("error").isJsonNull())
+            throw new IOException(wrapper.get("error").toString());
+        JsonObject result = wrapper.getAsJsonObject("result");
+        if (result == null) throw new IOException("Яндекс вернул пустой ответ радио.");
+        return result;
     }
 
     private static List<Track> fetchFullTracks(List<String> ids) throws Exception {
