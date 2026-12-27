@@ -109,6 +109,7 @@ public final class YaMuzikScreen extends Screen {
 
     private void runLoad(java.util.concurrent.Callable<List<YandexMusicClient.Track>> task) {
         tracks.clear();
+        currentTrack = -1;
         listOffset = 0;
         refreshTrackButtons();
         java.util.concurrent.CompletableFuture.supplyAsync(() -> {
@@ -154,6 +155,8 @@ public final class YaMuzikScreen extends Screen {
     private void play(int index) {
         if (index < 0 || index >= tracks.size()) return;
         currentTrack = index;
+        if (index < listOffset || index >= listOffset + visibleRows)
+            listOffset = (index / visibleRows) * visibleRows;
         YandexMusicClient.Track track = tracks.get(index);
         if (activeTab.equals("Моя волна")) YandexMusicClient.markWaveTrackPlayed(track);
         status = "Загружаю аудио: " + track;
