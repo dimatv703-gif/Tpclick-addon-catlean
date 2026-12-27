@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.Util;
+import java.awt.Desktop;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ public final class YaMuzikScreen extends Screen {
         status = "Запрашиваю код авторизации...";
         YandexMusicClient.beginDeviceLogin(code -> Minecraft.getInstance().execute(() -> {
             status = "Код: " + code.userCode() + " — открой " + code.verificationUrl();
-            try { Util.getPlatform().openUri(URI.create(code.verificationUrl())); } catch (Exception ignored) {}
+            try { if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI.create(code.verificationUrl())); } catch (Exception ignored) {}
         }), result -> Minecraft.getInstance().execute(() -> status = result));
     }
 
