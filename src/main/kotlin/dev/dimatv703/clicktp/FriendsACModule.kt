@@ -181,28 +181,22 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
         if (previous != null) {
             (current - previous).forEach { key ->
                 val name = online[key] ?: key
-                showFriendNotification("$name появился в сети", "SUCCESS")
+                showFriendChatMessage(name, true)
             }
             (previous - current).forEach { key ->
                 val name = synchronized(friendLock) { localFriends[key] } ?: key
-                showFriendNotification("$name вышел из сети", "INFO")
+                showFriendChatMessage(name, false)
             }
         }
         previousOnlineFriends = current
     }
 
-    private fun showFriendNotification(message: String, typeName: String) {
-        // CatLean's notification classes are supplied by the main client, not the addon API compile classpath.
-        runCatching {
-            val managerClass = Class.forName("su.catlean.client.services.NotificationManager")
-            val manager = managerClass.getField("INSTANCE").get(null)
-            val messageTypeClass = Class.forName("su.catlean.utils.chat.MessageType")
-            val messageType = messageTypeClass.enumConstants.first { (it as Enum<*>).name == typeName }
-            val method = managerClass.methods.first {
-                it.name == "applyExecute" && it.parameterCount == 5
-            }
-            method.invoke(manager, "FriendsAC", message, 4, messageType, null)
-        }
+    private fun showFriendChatMessage(name: String, joined: Boolean) {
+        val player = Minecraft.getInstance().player ?: return
+        val status = if (joined) "появился в сети" else "вышел из сети"
+        player.sendSystemMessage(
+            Component.literal("§bCatlean §8| §fВаш друг §e$name §f$status")
+        )
     }
 
     fun getOnlineFriends(): List<String> {
