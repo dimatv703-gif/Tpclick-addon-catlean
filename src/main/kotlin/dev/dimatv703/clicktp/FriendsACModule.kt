@@ -5,7 +5,6 @@ import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
 import su.catlean.api.addon.feature.AddonModule
 import su.catlean.api.event.events.network.ReceivePacket
 import su.catlean.gofra.Flow
-import java.lang.reflect.Modifier
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -15,12 +14,13 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
 
     private val handledInvites = ConcurrentHashMap<String, Long>()
 
-    // Only match messages that explicitly describe a party/group invitation.
+    // Match explicit party invitation messages, including the server's Russian wording.
     private val invitePatterns = listOf(
-        Regex("""(?i)^\s*(?:игрок\s+)?([A-Za-z0-9_]{1,16})\s+(?:пригласил(?:\(а\))?|приглашает|зов[её]т)\s+(?:вас\s+)?(?:в\s+)?(?:свою\s+)?(?:пати|группу|party|group)\b"""),
-        Regex("""(?i)^\s*([A-Za-z0-9_]{1,16})\s+invited\s+you\s+to\s+(?:their\s+)?(?:party|group)\b"""),
-        Regex("""(?i)^\s*(?:приглашение\s+в\s+(?:пати|группу|party|group)\s+от|(?:пати|группа|party|group)\s+invite\s+from)\s+([A-Za-z0-9_]{1,16})\b"""),
-        Regex("""(?i)^\s*you\s+have\s+been\s+invited\s+to\s+(?:the\s+)?(?:party|group)\s+by\s+([A-Za-z0-9_]{1,16})\b""")
+        Regex("""(?i)^\\s*(?:вы\\s+получили\\s+)?приглашение\\s+от\\s+([A-Za-z0-9_]{1,16})\\b"""),
+        Regex("""(?i)^\\s*(?:игрок\\s+)?([A-Za-z0-9_]{1,16})\\s+(?:пригласил(?:\\(а\\))?|приглашает|зов[её]т)\\s+(?:вас\\s+)?(?:в\\s+)?(?:свою\\s+)?(?:пати|группу|party|group)\\b"""),
+        Regex("""(?i)^\\s*([A-Za-z0-9_]{1,16})\\s+invited\\s+you\\s+to\\s+(?:their\\s+)?(?:party|group)\\b"""),
+        Regex("""(?i)^\\s*(?:приглашение\\s+в\\s+(?:пати|группу|party|group)\\s+от|(?:пати|группа|party|group)\\s+invite\\s+from)\\s+([A-Za-z0-9_]{1,16})\\b"""),
+        Regex("""(?i)^\\s*you\\s+have\\s+been\\s+invited\\s+to\\s+(?:the\\s+)?(?:party|group)\\s+by\\s+([A-Za-z0-9_]{1,16})\\b""")
     )
 
     override fun onEnable() {
