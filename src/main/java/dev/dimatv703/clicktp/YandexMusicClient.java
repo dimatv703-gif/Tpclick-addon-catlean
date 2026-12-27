@@ -193,7 +193,7 @@ public final class YandexMusicClient {
     }
 
     public static String streamUrl(Track track) throws Exception {
-        JsonArray variants = get("/tracks/" + enc(track.trackId()) + "/download-info").getAsJsonArray("downloadInfo");
+        JsonArray variants = getArray("/tracks/" + enc(track.trackId()) + "/download-info");
         if (variants == null) throw new IOException("Сервис не вернул варианты аудио.");
         JsonObject best = null;
         for (JsonElement el : variants) {
@@ -221,6 +221,22 @@ public final class YandexMusicClient {
         if (root.has("error") && !root.get("error").isJsonNull()) throw new IOException(root.get("error").toString());
         JsonObject result = root.getAsJsonObject("result");
         if (result == null) throw new IOException("Пустой ответ Яндекс Музыки.");
+        return result;
+    }
+
+    private static JsonArray getArray(String path) throws Exception {
+        if (!isAuthorized()) throw new IOException("Сначала войди в аккаунт Яндекс Музыки.");
+        HttpRequest request = HttpRequest.newBuilder(URI.create(API + path))
+                .timeout(Duration.ofSeconds(25)).header("Authorization", "OAuth " + token)
+                .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
+                .header("User-Agent", "Yandex-Music-API")
+                .GET().build();
+        JsonObject wrapper = JsonParser.parseString(HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body()).getAsJsonObject();
+        if (wrapper.has("error") && !wrapper.get("error").isJsonNull())
+            throw new IOException(wrapper.get("error").toString());
+        JsonArray result = wrapper.has("result") && wrapper.get("result").isJsonArray()
+                ? wrapper.getAsJsonArray("result") : null;
+        if (result == null) throw new IOException("Яндекс не вернул варианты аудио.");
         return result;
     }
 
