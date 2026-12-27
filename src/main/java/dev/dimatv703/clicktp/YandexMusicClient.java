@@ -22,7 +22,10 @@ public final class YandexMusicClient {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final Gson GSON = new Gson();
     private static volatile String token = loadToken();
-    private static volatile String uid;\n    private static volatile String waveSessionId;\n    private static volatile String waveBatchId;\n    private static final java.util.concurrent.CopyOnWriteArrayList<String> waveQueue = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static volatile String uid;
+    private static volatile String waveSessionId;
+    private static volatile String waveBatchId;
+    private static final java.util.concurrent.CopyOnWriteArrayList<String> waveQueue = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private YandexMusicClient() {}
 
