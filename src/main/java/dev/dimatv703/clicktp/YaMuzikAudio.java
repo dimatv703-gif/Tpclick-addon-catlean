@@ -9,12 +9,14 @@ public final class YaMuzikAudio {
     private static volatile SourceDataLine line;
     private static volatile Thread worker;
     private static volatile float volume = 0.8f;
+    private static volatile boolean paused = false;
 
     private YaMuzikAudio() {}
 
     public static synchronized void play(String url, Runnable finished, java.util.function.Consumer<String> error) {
         stop();
         STOP.set(false);
+        paused = false;
         worker = new Thread(() -> {
             try (AudioInputStream encoded = AudioSystem.getAudioInputStream(new URL(url))) {
                 AudioFormat source = encoded.getFormat();
@@ -51,6 +53,7 @@ public final class YaMuzikAudio {
 
     public static synchronized void stop() {
         STOP.set(true);
+        paused = false;
         SourceDataLine active = line;
         if (active != null) {
             active.stop();
@@ -61,6 +64,16 @@ public final class YaMuzikAudio {
         if (thread != null && thread != Thread.currentThread()) thread.interrupt();
         worker = null;
     }
+
+    public static void togglePause() {
+        SourceDataLine active = line;
+        if (active == null) return;
+        paused = !paused;
+        if (paused) active.stop(); else active.start();
+    }
+
+    public static boolean isPaused() { return paused; }
+    public static float getVolume() { return volume; }
 
     public static void setVolume(float value) {
         volume = Math.max(0f, Math.min(1f, value));
