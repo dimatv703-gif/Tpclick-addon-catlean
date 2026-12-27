@@ -92,11 +92,30 @@ public final class YandexMusicClient {
             String albumId = str(item, "albumId");
             if (!id.isBlank()) ids.add(albumId.isBlank() ? id : id + ":" + albumId);
         }
-        List<Track> liked = fetchFullTracks(ids);
-        // The library endpoint supplies the playlist in reverse playback order.
-        // Present it in natural order so Next moves forward through the list.
-        Collections.reverse(liked);
-        return liked;
+        List<Track> fetched = fetchFullTracks(ids);
+
+        // POST /tracks does not guarantee that its response has the same order
+        // as the requested IDs. Restore the exact order supplied by the library.
+        Map<String, Track> byTrackId = new HashMap<>();
+        Map<String, Track> byId = new HashMap<>();
+        for (Track track : fetched) {
+            if (track.trackId() != null) byTrackId.put(track.trackId(), track);
+            byId.put(track.id(), track);
+        }
+
+        List<Track> ordered = new ArrayList<>(ids.size());
+        Set<String> added = new HashSet<>();
+        for (String requestedId : ids) {
+            Track track = byTrackId.get(requestedId);
+            if (track == null) {
+                String plainId = requestedId.contains(":")
+                        ? requestedId.substring(0, requestedId.indexOf(':'))
+                        : requestedId;
+                track = byId.get(plainId);
+            }
+            if (track != null && added.add(track.trackId())) ordered.add(track);
+        }
+        return ordered;
     }
 
     public static List<Track> myWave() throws Exception {
