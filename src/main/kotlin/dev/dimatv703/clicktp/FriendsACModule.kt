@@ -14,14 +14,9 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
 
     private val handledInvites = ConcurrentHashMap<String, Long>()
 
-    // Match explicit party invitation messages, including the server's Russian wording.
-    private val invitePatterns = listOf(
-        Regex("""(?i)^\s*(?:вы\s+получили\s+)?приглашение\s+от\s+([A-Za-z0-9_]{1,16})\b"""),
-        Regex("""(?i)^\s*(?:игрок\s+)?([A-Za-z0-9_]{1,16})\s+(?:пригласил(?:\(а\))?|приглашает|зов[её]т)\s+(?:вас\s+)?(?:в\s+)?(?:свою\s+)?(?:пати|группу|party|group)\b"""),
-        Regex("""(?i)^\s*([A-Za-z0-9_]{1,16})\s+invited\s+you\s+to\s+(?:their\s+)?(?:party|group)\b"""),
-        Regex("""(?i)^\s*(?:приглашение\s+в\s+(?:пати|группу|party|group)\s+от|(?:пати|группа|party|group)\s+invite\s+from)\s+([A-Za-z0-9_]{1,16})\b"""),
-        Regex("""(?i)^\s*you\s+have\s+been\s+invited\s+to\s+(?:the\s+)?(?:party|group)\s+by\s+([A-Za-z0-9_]{1,16})\b""")
-    )
+    // Accept only messages that contain both an invitation context and the server's accept command.
+    private val acceptCommandPattern = Regex("""(?i)/party\\s+accept\\s+([A-Za-z0-9_]{1,16})\\b""")
+    private val invitationContextPattern = Regex("""(?i)(приглаш\\w*|приглас\\w*|invite\\w*|invited\\b|invitation\\b)""")
 
     override fun onEnable() {
         active = true
@@ -55,11 +50,11 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
     }
 
     private fun extractInviter(message: String): String? {
-        for (pattern in invitePatterns) {
-            val match = pattern.find(message) ?: continue
-            return match.groupValues.getOrNull(1)?.takeIf { it.isNotBlank() }
-        }
-        return null
+        if (!invitationContextPattern.containsMatchIn(message)) return null
+        return acceptCommandPattern.find(message)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.takeIf { it.isNotBlank() }
     }
 
     private fun isCatLeanFriend(name: String): Boolean {
