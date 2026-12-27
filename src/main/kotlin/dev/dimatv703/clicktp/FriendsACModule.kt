@@ -2,10 +2,13 @@ package dev.dimatv703.clicktp
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.chat.Component
+import su.catlean.client.services.NotificationManager
+import su.catlean.utils.chat.MessageType
 import su.catlean.api.addon.feature.AddonModule
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,6 +21,8 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
     private var active = false
 
     private val handledInvites = ConcurrentHashMap<String, Long>()
+    @Volatile private var previousOnlineFriends: Set<String>? = null
+    private var tickCounter = 0
     private val friendLock = Any()
     private val friendsFile: Path = FabricLoader.getInstance().configDir
         .resolve("catlean-addons")
@@ -43,6 +48,16 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
                 false
             } else {
                 true
+            }
+        }
+
+        ClientTickEvents.END_CLIENT_TICK.register { client ->
+            if (!active || client.player == null || client.level == null) {
+                previousOnlineFriends = null
+                tickCounter = 0
+            } else if (++tickCounter >= 20) {
+                tickCounter = 0
+                updateOnlineFriends(client)
             }
         }
 
@@ -151,6 +166,45 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
             if (mc.level == null || !isFriend(inviter)) return@execute
             player.connection.sendCommand("party accept $inviter")
         }
+    }
+
+    private fun updateOnlineFriends(client: Minecraft) {
+        val friendNames = synchronized(friendLock) { localFriends.keys.toSet() }
+        val online = client.level?.players()
+            ?.asSequence()
+            ?.filter { it != client.player }
+            ?.map { it.gameProfile.name }
+            ?.filter { it.lowercase(Locale.ROOT) in friendNames }
+            ?.associateBy { it.lowercase(Locale.ROOT) }
+            ?: emptyMap()
+
+        val current = online.keys
+        val previous = previousOnlineFriends
+        if (previous != null) {
+            (current - previous).forEach { key ->
+                val name = online[key] ?: key
+                NotificationManager.INSTANCE.applyExecute("FriendsAC", "$"+"name появился в сети", 4, MessageType.SUCCESS, null)
+            }
+            (previous - current).forEach { key ->
+                val name = synchronized(friendLock) { localFriends[key] } ?: key
+                NotificationManager.INSTANCE.applyExecute("FriendsAC", "$"+"name вышел из сети", 4, MessageType.INFO, null)
+            }
+        }
+        previousOnlineFriends = current
+    }
+
+    fun getOnlineFriends(): List<String> {
+        val client = Minecraft.getInstance()
+        val friendNames = synchronized(friendLock) { localFriends.toMap() }
+        return client.level?.players()
+            ?.asSequence()
+            ?.filter { it != client.player }
+            ?.map { it.gameProfile.name }
+            ?.filter { it.lowercase(Locale.ROOT) in friendNames }
+            ?.distinctBy { it.lowercase(Locale.ROOT) }
+            ?.sortedBy { it.lowercase(Locale.ROOT) }
+            ?.toList()
+            ?: emptyList()
     }
 
     private fun isFriend(name: String): Boolean =
