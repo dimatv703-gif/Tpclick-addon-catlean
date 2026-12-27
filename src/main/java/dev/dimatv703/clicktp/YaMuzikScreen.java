@@ -32,6 +32,8 @@ public final class YaMuzikScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("⏮"), b -> previous()).bounds(left + 155, 68, 45, 20).build());
         addRenderableWidget(Button.builder(Component.literal("⏯"), b -> togglePause()).bounds(left + 205, 68, 45, 20).build());
         addRenderableWidget(Button.builder(Component.literal("⏭"), b -> next()).bounds(left + 255, 68, 45, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Громкость −"), b -> YaMuzikAudio.setVolume(YaMuzikAudio.getVolume() - 0.1f)).bounds(left, 350, 95, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Громкость +"), b -> YaMuzikAudio.setVolume(YaMuzikAudio.getVolume() + 0.1f)).bounds(left + 205, 350, 95, 20).build());
         search = new EditBox(font, left, 96, 220, 20, Component.literal("Поиск"));
         search.setHint(Component.literal("Название или исполнитель"));
         addRenderableWidget(search);
@@ -93,6 +95,7 @@ public final class YaMuzikScreen extends Screen {
             if (error != null) status = "Ошибка аудио: " + error.getCause().getMessage();
             else {
                 status = "Сейчас играет: " + track;
+                YaMuzikState.setCurrent(track);
                 YaMuzikAudio.play(url, () -> Minecraft.getInstance().execute(this::next),
                         message -> Minecraft.getInstance().execute(() -> status = message));
             }
@@ -101,14 +104,15 @@ public final class YaMuzikScreen extends Screen {
     private void next() { if (!tracks.isEmpty()) play((page + 1) % tracks.size()); }
     private void previous() { if (!tracks.isEmpty()) play((page - 1 + tracks.size()) % tracks.size()); }
     private void togglePause() {
-        // Java Sound's line is resumed/stopped through the audio output control.
-        status = YaMuzikAudio.isPlaying() ? "Пауза пока недоступна для текущего потока" : "Выбери трек для воспроизведения";
+        YaMuzikAudio.togglePause();
+        status = YaMuzikAudio.isPaused() ? "Пауза" : "Воспроизведение";
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, title, width / 2, 18, 0xFFFFFFFF);
         graphics.centeredText(font, Component.literal(status), width / 2, height - 58, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal("Громкость: " + Math.round(YaMuzikAudio.getVolume() * 100) + "%"), width / 2, height - 44, 0xFFFFFFFF);
     }
 
     @Override public void onClose() {
