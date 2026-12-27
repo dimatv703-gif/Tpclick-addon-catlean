@@ -15,8 +15,8 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
     private val handledInvites = ConcurrentHashMap<String, Long>()
 
     // Accept only messages that contain both an invitation context and the server's accept command.
-    private val acceptCommandPattern = Regex("""(?i)/party\\s+accept\\s+([A-Za-z0-9_]{1,16})\\b""")
-    private val invitationContextPattern = Regex("""(?i)(приглаш\\w*|приглас\\w*|invite\\w*|invited\\b|invitation\\b)""")
+    private val acceptCommandPattern = Regex("""(?i)/party\s+accept\s+([A-Za-z0-9_]{1,16})\b""")
+    private val invitationContextPattern = Regex("""(?i)(приглаш|приглас|invite)""")
 
     override fun onEnable() {
         active = true
