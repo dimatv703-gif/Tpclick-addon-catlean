@@ -27,6 +27,7 @@ object ClickTPAddon : CatLeanAddon {
         register("YaMuzik") { api.registry.registerModule(YaMuzikModule.INSTANCE) }
         register("FriendsAC") { api.registry.registerModule(FriendsACModule) }
         register("YaMuzik HUD widget") { api.registry.registerWidget(YaMuzikWidget()) }
+        register("Friends online HUD widget") { api.registry.registerWidget(FriendsOnlineWidget()) }
 
         api.logger("clicktp").info("ClickTP addon loaded")
     }
