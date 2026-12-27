@@ -141,7 +141,7 @@ public final class YaMuzikScreen extends Screen {
             int index = listOffset + row;
             YandexMusicClient.Track track = tracks.get(index);
             String label = (index == currentTrack ? "♫  " : "▶  ") + track.artists() + " — " + track.title();
-            if (label.length() >  sixty()) label = label.substring(0, 57) + "…";
+            if (label.length() > 60) label = label.substring(0, 57) + "…";
             Button button = Button.builder(Component.literal(label), b -> play(index))
                     .bounds(left + 10, 124 + row * 25, panelWidth - 20, 22).build();
             trackButtons.add(button);
@@ -151,12 +151,11 @@ public final class YaMuzikScreen extends Screen {
         if (nextPageButton != null) nextPageButton.active = listOffset + visibleRows < tracks.size();
     }
 
-    private int sixty() { return 60; }
-
     private void play(int index) {
         if (index < 0 || index >= tracks.size()) return;
         currentTrack = index;
         YandexMusicClient.Track track = tracks.get(index);
+        if (activeTab.equals("Моя волна")) YandexMusicClient.markWaveTrackPlayed(track);
         status = "Загружаю аудио: " + track;
         refreshTrackButtons();
         java.util.concurrent.CompletableFuture.supplyAsync(() -> {
@@ -177,8 +176,31 @@ public final class YaMuzikScreen extends Screen {
 
     private void next() {
         if (tracks.isEmpty()) return;
-        int nextIndex = currentTrack < 0 ? 0 : (currentTrack + 1) % tracks.size();
-        play(nextIndex);
+        int nextIndex = currentTrack + 1;
+        if (nextIndex < tracks.size()) { play(nextIndex); return; }
+        if (activeTab.equals("Моя волна")) { loadMoreWave(); return; }
+        play(0);
+    }
+
+    private void loadMoreWave() {
+        status = "Подбираю следующую партию...";
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try { return YandexMusicClient.nextWaveBatch(); }
+            catch (Exception e) { throw new RuntimeException(e); }
+        }).whenComplete((loaded, error) -> Minecraft.getInstance().execute(() -> {
+            if (error != null) {
+                Throwable cause = error.getCause() == null ? error : error.getCause();
+                status = "Ошибка Моей волны: " + cause.getMessage();
+            } else if (loaded == null || loaded.isEmpty()) {
+                status = "Яндекс пока не предложил новые треки. Попробуй перезапустить волну.";
+            } else {
+                int firstNew = tracks.size();
+                tracks.addAll(loaded);
+                status = "Новая партия: " + loaded.size() + " треков";
+                refreshTrackButtons();
+                play(firstNew);
+            }
+        }));
     }
 
     private void previous() {
@@ -193,7 +215,6 @@ public final class YaMuzikScreen extends Screen {
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
         int panelWidth = Math.min(500, width - 32);
         int left = (width - panelWidth) / 2;
         graphics.fill(0, 0, width, height, 0x99050910);
@@ -202,6 +223,7 @@ public final class YaMuzikScreen extends Screen {
         graphics.centeredText(font, Component.literal("YaMuzik"), width / 2, 32, 0xFFFFFFFF);
         graphics.centeredText(font, Component.literal(activeTab + "  ·  " + tracks.size() + " треков"), width / 2, 111, 0xFFB7C7DA);
         graphics.fill(left + 8, 121, left + panelWidth - 8, height - 116, 0xAA0D131D);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, Component.literal(status), width / 2, height - 105, 0xFFE0E7F0);
         graphics.centeredText(font, Component.literal("Громкость  " + Math.round(YaMuzikAudio.getVolume() * 100) + "%"), left + 185, height - 48, 0xFFB7C7DA);
         YandexMusicClient.Track playing = YaMuzikState.getCurrent();
