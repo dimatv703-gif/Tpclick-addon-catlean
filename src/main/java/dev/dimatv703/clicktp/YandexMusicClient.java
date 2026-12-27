@@ -77,35 +77,68 @@ public final class YandexMusicClient {
     }
 
     public static List<Track> likedTracks() throws Exception {
-        ensureUid();
-        JsonObject root = get("/users/" + enc(uid) + "/likes/tracks");
-        JsonObject result = root.getAsJsonObject("playlist");
-        JsonArray tracks = result == null ? null : result.getAsJsonArray("tracks");
-        if (tracks == null) return List.of();
+        JsonObject library = get("/users/" + enc(currentUid()) + "/likes/tracks?if-modified-since-revision=0")
+                .getAsJsonObject("library");
+        if (library == null || !library.has("tracks") || !library.get("tracks").isJsonArray()) return List.of();
+        JsonArray shorts = library.getAsJsonArray("tracks");
+        List<String> ids = new ArrayList<>();
+        for (JsonElement element : shorts) {
+            if (!element.isJsonObject()) continue;
+            JsonObject item = element.getAsJsonObject();
+            String id = str(item, "id");
+            String albumId = str(item, "albumId");
+            if (!id.isBlank()) ids.add(albumId.isBlank() ? id : id + ":" + albumId);
+        }
+        return fetchFullTracks(ids);
+    }
+
+    public static List<Track> myWave() throws Exception {
+        JsonObject root = get("/rotor/station/user:onyourwave/tracks?settings2=true");
+        JsonArray sequence = root.has("sequence") && root.get("sequence").isJsonArray()
+                ? root.getAsJsonArray("sequence") : null;
+        if (sequence == null) return List.of();
         List<Track> out = new ArrayList<>();
-        for (JsonElement el : tracks) {
-            JsonObject item = el.getAsJsonObject();
-            JsonObject track = item.has("track") ? item.getAsJsonObject("track") : item;
+        for (JsonElement element : sequence) {
+            if (!element.isJsonObject()) continue;
+            JsonObject item = element.getAsJsonObject();
+            JsonObject track = item.has("track") && item.get("track").isJsonObject()
+                    ? item.getAsJsonObject("track") : null;
             Track parsed = parseTrack(track);
             if (parsed != null) out.add(parsed);
         }
         return out;
     }
 
-    public static List<Track> myWave() throws Exception {
-        JsonObject root = get("/rotor/station/user:onyourwave/tracks?settings2=true");
-        JsonObject result = root.getAsJsonObject("sequence") != null ? root : root.getAsJsonObject("result");
-        JsonArray sequence = result == null ? null : result.getAsJsonArray("sequence");
-        if (sequence == null) return List.of();
+    private static List<Track> fetchFullTracks(List<String> ids) throws Exception {
+        if (ids.isEmpty()) return List.of();
         List<Track> out = new ArrayList<>();
-        for (JsonElement el : sequence) {
-            JsonObject item = el.getAsJsonObject();
-            if (item.has("track") && item.get("track").isJsonObject()) {
-                Track parsed = parseTrack(item.getAsJsonObject("track"));
-                if (parsed != null) out.add(parsed);
+        for (int from = 0; from < ids.size(); from += 50) {
+            List<String> batch = ids.subList(from, Math.min(ids.size(), from + 50));
+            String body = form(Map.of("track-ids", String.join(",", batch), "with-positions", "true"));
+            HttpRequest request = HttpRequest.newBuilder(URI.create(API + "/tracks"))
+                    .timeout(Duration.ofSeconds(25)).header("Authorization", "OAuth " + token)
+                    .header("X-Yandex-Music-Client", "YandexMusicAndroid/24023621")
+                    .header("User-Agent", "Yandex-Music-API")
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            String response = HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body();
+            JsonObject wrapper = JsonParser.parseString(response).getAsJsonObject();
+            JsonArray tracks = wrapper.has("result") && wrapper.get("result").isJsonArray()
+                    ? wrapper.getAsJsonArray("result") : null;
+            if (tracks == null) throw new IOException("Яндекс не вернул список треков из медиатеки.");
+            for (JsonElement element : tracks) {
+                if (element.isJsonObject()) {
+                    Track parsed = parseTrack(element.getAsJsonObject());
+                    if (parsed != null) out.add(parsed);
+                }
             }
         }
         return out;
+    }
+
+    private static String currentUid() throws Exception {
+        ensureUid();
+        return uid;
     }
 
     public static String streamUrl(Track track) throws Exception {
