@@ -1,7 +1,9 @@
 package dev.dimatv703.clicktp
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 import su.catlean.api.addon.feature.AddonModule
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -16,6 +18,15 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
     private val acceptCommandPattern = Regex("""(?i)/party\s+accept\s+([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])""")
 
     init {
+        ClientSendMessageEvents.ALLOW_CHAT.register { message ->
+            if (active && message.trim().equals(".friends list", ignoreCase = true)) {
+                Minecraft.getInstance().execute { showFriendList() }
+                false
+            } else {
+                true
+            }
+        }
+
         // Listen at the chat-HUD layer so formatted/system/custom server messages are also observed.
         ClientReceiveMessageEvents.GAME.register { message, _ ->
             handleIncomingMessage(message.string)
@@ -57,6 +68,38 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
             val player = mc.player ?: return@execute
             if (mc.level == null || !isCatLeanFriend(inviter)) return@execute
             player.connection.sendCommand("party accept $inviter")
+        }
+    }
+
+    private fun showFriendList() {
+        val player = Minecraft.getInstance().player ?: return
+        val friends = readCatLeanFriends()
+        if (friends == null) {
+            player.sendSystemMessage(Component.literal("§c[FriendsAC] Не удалось получить список друзей CatLean."))
+            return
+        }
+        if (friends.isEmpty()) {
+            player.sendSystemMessage(Component.literal("§e[FriendsAC] Список друзей CatLean пуст."))
+            return
+        }
+
+        player.sendSystemMessage(Component.literal("§a[FriendsAC] Друзья CatLean (${friends.size}):"))
+        friends.sortedBy(String::lowercase).forEach { friend ->
+            player.sendSystemMessage(Component.literal("§7• §f$friend"))
+        }
+    }
+
+    private fun readCatLeanFriends(): List<String>? {
+        return try {
+            val managerClass = Class.forName("su.catlean.client.services.proxy.ProxyManager")
+            val instance = managerClass.getField("INSTANCE").get(null)
+            val dataSource = managerClass.getMethod("getFriendsDataSource").invoke(instance)
+            val items = dataSource.javaClass.getMethod("getItems").invoke(dataSource)
+            (items as? Iterable<*>)?.mapNotNull { it as? String }?.distinct()
+        } catch (_: ReflectiveOperationException) {
+            null
+        } catch (_: LinkageError) {
+            null
         }
     }
 
