@@ -13,7 +13,7 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
     private val handledInvites = ConcurrentHashMap<String, Long>()
 
     // The server's suggested command is the reliable invite marker; surrounding wording can vary.
-    private val acceptCommandPattern = Regex("""(?i)/party\\s+accept\\s+([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])""")
+    private val acceptCommandPattern = Regex("""(?i)/party\s+accept\s+([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])""")
 
     init {
         // Listen at the chat-HUD layer so formatted/system/custom server messages are also observed.
