@@ -28,7 +28,8 @@ dependencies {
     implementation("net.fabricmc:fabric-language-kotlin:${project.property("kotlin_loader_version")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
     implementation(files(project.property("catlean_jar") as String))
-    include(implementation("com.googlecode.soundlibs:mp3spi:1.9.5.4"))
+    implementation("com.googlecode.soundlibs:mp3spi:1.9.5.4")
+    include("com.googlecode.soundlibs:mp3spi:1.9.5.4")
 }
 
 tasks {
