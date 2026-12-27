@@ -20,12 +20,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
-      - name: Inspect CatLean widget API
-        run: |
-          javap -classpath mod/catlean-0.1.3-addon-api.jar -p su.catlean.api.addon.feature.AddonWidget
-          javap -classpath mod/catlean-0.1.3-addon-api.jar -p su.catlean.api.addon.feature.AddonWidgetContext
-          javap -classpath mod/catlean-0.1.3-addon-api.jar -p su.catlean.api.addon.registry.CatLeanRegistry
-          javap -classpath mod/catlean-0.1.3-addon-api.jar -p su.catlean.api.addon.CatLeanApi
       - name: Build addon
         run: gradle --no-daemon build
       - name: Upload addon jar
