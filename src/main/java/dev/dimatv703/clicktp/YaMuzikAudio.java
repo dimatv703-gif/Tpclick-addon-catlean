@@ -3,9 +3,11 @@ package dev.dimatv703.clicktp;
 import javax.sound.sampled.*;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class YaMuzikAudio {
     private static final AtomicBoolean STOP = new AtomicBoolean(true);
+    private static final AtomicLong GENERATION = new AtomicLong();
     private static volatile SourceDataLine line;
     private static volatile Thread worker;
     private static volatile float volume = 0.8f;
@@ -15,6 +17,7 @@ public final class YaMuzikAudio {
 
     public static synchronized void play(String url, Runnable finished, java.util.function.Consumer<String> error) {
         stop();
+        long generation = GENERATION.incrementAndGet();
         STOP.set(false);
         paused = false;
         worker = new Thread(() -> {
@@ -31,20 +34,22 @@ public final class YaMuzikAudio {
                     output.start();
                     byte[] buffer = new byte[16384];
                     int read;
-                    while (!STOP.get() && (read = decoded.read(buffer, 0, buffer.length)) != -1) {
+                    while (generation == GENERATION.get() && !STOP.get() && (read = decoded.read(buffer, 0, buffer.length)) != -1) {
                         applyVolume(buffer, read, volume);
                         output.write(buffer, 0, read);
                     }
                     output.drain();
                     output.stop();
                     output.close();
-                    if (!STOP.get()) finished.run();
+                    if (generation == GENERATION.get() && !STOP.get()) finished.run();
                 }
             } catch (Exception e) {
-                if (!STOP.get()) error.accept("Не удалось воспроизвести трек: " + e.getMessage());
+                if (generation == GENERATION.get() && !STOP.get()) error.accept("Не удалось воспроизвести трек: " + e.getClass().getSimpleName() + ": " + e.getMessage());
             } finally {
-                line = null;
-                STOP.set(true);
+                if (generation == GENERATION.get()) {
+                    line = null;
+                    STOP.set(true);
+                }
             }
         }, "CatLean-YaMuzik-Audio");
         worker.setDaemon(true);
@@ -52,6 +57,7 @@ public final class YaMuzikAudio {
     }
 
     public static synchronized void stop() {
+        GENERATION.incrementAndGet();
         STOP.set(true);
         paused = false;
         SourceDataLine active = line;
