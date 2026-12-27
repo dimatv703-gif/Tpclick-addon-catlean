@@ -68,7 +68,7 @@ public final class YaMuzikAudio {
                         }
                     }
                 }
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 if (generation == GENERATION.get() && !STOP.get()) {
                     String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                     error.accept("Ошибка аудио (" + e.getClass().getSimpleName() + "): " + detail);
