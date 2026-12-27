@@ -22,23 +22,19 @@ public final class FriendsOnlineWidget extends AddonWidget {
             lines.add("Friends: not connected");
         } else {
             lines.add("Friends online (" + friends.size() + "):");
-            if (friends.isEmpty()) {
-                lines.add("No friends online");
-            } else {
-                for (String friend : friends) {
-                    String line = "• " + friend;
-                    int maxWidth = 220;
-                    while (!line.isEmpty() && client.font.width(line) > maxWidth) {
+            for (String friend : friends) {
+                String line = "• " + friend;
+                int maxWidth = 220;
+                while (!line.isEmpty() && client.font.width(line) > maxWidth) {
+                    line = line.substring(0, line.length() - 1);
+                }
+                if (!line.equals("• " + friend)) {
+                    while (!line.isEmpty() && client.font.width(line + "…") > maxWidth) {
                         line = line.substring(0, line.length() - 1);
                     }
-                    if (!line.equals("• " + friend)) {
-                        while (!line.isEmpty() && client.font.width(line + "…") > maxWidth) {
-                            line = line.substring(0, line.length() - 1);
-                        }
-                        line += "…";
-                    }
-                    lines.add(line);
+                    line += "…";
                 }
+                lines.add(line);
             }
         }
 
