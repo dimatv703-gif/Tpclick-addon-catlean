@@ -1,10 +1,9 @@
 package dev.dimatv703.clicktp
 
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.network.protocol.game.ClientboundSystemChatPacket
+import net.minecraft.network.chat.Component
 import su.catlean.api.addon.feature.AddonModule
-import su.catlean.api.event.events.network.ReceivePacket
-import su.catlean.gofra.Flow
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -14,9 +13,18 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
 
     private val handledInvites = ConcurrentHashMap<String, Long>()
 
-    // Accept only messages that contain both an invitation context and the server's accept command.
-    private val acceptCommandPattern = Regex("""(?i)/party\s+accept\s+([A-Za-z0-9_]{1,16})\b""")
-    private val invitationContextPattern = Regex("""(?i)(приглаш|приглас|invite)""")
+    // The server's suggested command is the reliable invite marker; surrounding wording can vary.
+    private val acceptCommandPattern = Regex("""(?i)/party\\s+accept\\s+([A-Za-z0-9_]{1,16})(?![A-Za-z0-9_])""")
+
+    init {
+        // Listen at the chat-HUD layer so formatted/system/custom server messages are also observed.
+        ClientReceiveMessageEvents.GAME.register { message, _ ->
+            handleIncomingMessage(message.string)
+        }
+        ClientReceiveMessageEvents.CHAT.register { message, _, _, _, _ ->
+            handleIncomingMessage(message.string)
+        }
+    }
 
     override fun onEnable() {
         active = true
@@ -28,33 +36,29 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
         handledInvites.clear()
     }
 
-    @Flow
-    private fun onReceivePacket(event: ReceivePacket) {
+    private fun handleIncomingMessage(message: String) {
         if (!active) return
-        val packet = event.packet as? ClientboundSystemChatPacket ?: return
-        val message = packet.content().string.trim()
-        val inviter = extractInviter(message) ?: return
+        val inviter = acceptCommandPattern.find(message)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.takeIf { it.isNotBlank() }
+            ?: return
 
         if (!isCatLeanFriend(inviter)) return
 
         val now = System.currentTimeMillis()
-        val previous = handledInvites.put(inviter.lowercase(Locale.ROOT), now)
+        val key = inviter.lowercase(Locale.ROOT)
+        val previous = handledInvites.putIfAbsent(key, now)
         if (previous != null && now - previous < 5_000L) return
+        if (previous != null) handledInvites.replace(key, previous, now)
 
         Minecraft.getInstance().execute {
             if (!active) return@execute
-            val player = Minecraft.getInstance().player ?: return@execute
-            if (Minecraft.getInstance().level == null || !isCatLeanFriend(inviter)) return@execute
+            val mc = Minecraft.getInstance()
+            val player = mc.player ?: return@execute
+            if (mc.level == null || !isCatLeanFriend(inviter)) return@execute
             player.connection.sendCommand("party accept $inviter")
         }
-    }
-
-    private fun extractInviter(message: String): String? {
-        if (!invitationContextPattern.containsMatchIn(message)) return null
-        return acceptCommandPattern.find(message)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?.takeIf { it.isNotBlank() }
     }
 
     private fun isCatLeanFriend(name: String): Boolean {
