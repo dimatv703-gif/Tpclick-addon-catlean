@@ -92,7 +92,11 @@ public final class YandexMusicClient {
             String albumId = str(item, "albumId");
             if (!id.isBlank()) ids.add(albumId.isBlank() ? id : id + ":" + albumId);
         }
-        return fetchFullTracks(ids);
+        List<Track> liked = fetchFullTracks(ids);
+        // The library endpoint supplies the playlist in reverse playback order.
+        // Present it in natural order so Next moves forward through the list.
+        Collections.reverse(liked);
+        return liked;
     }
 
     public static List<Track> myWave() throws Exception {
