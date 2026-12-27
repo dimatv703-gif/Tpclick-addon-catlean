@@ -49,16 +49,7 @@ public final class YaMuzikAudio {
                 CountingInputStream counted = null;
                 long expectedTotal = -1L;
                 try {
-                    connection = (HttpURLConnection) new URL(url).openConnection();
-                    connection.setInstanceFollowRedirects(true);
-                    connection.setConnectTimeout(15000);
-                    connection.setReadTimeout(20000);
-                    connection.setRequestProperty("User-Agent",
-                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
-                    connection.setRequestProperty("Accept", "audio/mpeg,audio/*;q=0.9,application/octet-stream;q=0.8,*/*;q=0.5");
-                    connection.setRequestProperty("Accept-Encoding", "identity");
-                    if (resumeAt > 0) connection.setRequestProperty("Range", "bytes=" + resumeAt + "-");
-
+                    connection = openAudioConnection(url, resumeAt);
                     int status = connection.getResponseCode();
                     if (status != HttpURLConnection.HTTP_OK && status != HttpURLConnection.HTTP_PARTIAL) {
                         throw new IOException("CDN вернул HTTP " + status);
@@ -184,6 +175,44 @@ public final class YaMuzikAudio {
                 STOP.set(true);
             }
         }
+    }
+
+    /**
+     * Yandex CDN may answer with HTTP 308. HttpURLConnection does not reliably
+     * follow 308 on every Java runtime, so follow redirects explicitly and keep
+     * the Range header when resuming an interrupted stream.
+     */
+    private static HttpURLConnection openAudioConnection(String initialUrl, long resumeAt) throws IOException {
+        URL current = new URL(initialUrl);
+        for (int redirects = 0; redirects <= 8; redirects++) {
+            HttpURLConnection connection = (HttpURLConnection) current.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(20000);
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("User-Agent",
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
+            connection.setRequestProperty("Accept", "audio/mpeg,audio/*;q=0.9,application/octet-stream;q=0.8,*/*;q=0.5");
+            connection.setRequestProperty("Accept-Encoding", "identity");
+            if (resumeAt > 0) connection.setRequestProperty("Range", "bytes=" + resumeAt + "-");
+
+            int status = connection.getResponseCode();
+            if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null || location.isBlank()) {
+                    throw new IOException("CDN перенаправил поток (HTTP " + status + "), но не прислал Location.");
+                }
+                URL redirected = new URL(current, location);
+                if (!"https".equalsIgnoreCase(redirected.getProtocol())) {
+                    throw new IOException("CDN перенаправил аудиопоток на небезопасный адрес.");
+                }
+                current = redirected;
+                continue;
+            }
+            return connection;
+        }
+        throw new IOException("Слишком много перенаправлений CDN (более 8).");
     }
 
     private static final class CountingInputStream extends FilterInputStream {
