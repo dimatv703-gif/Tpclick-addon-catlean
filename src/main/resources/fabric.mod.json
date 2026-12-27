@@ -10,6 +10,9 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
+    "client": [
+      "dev.dimatv703.clicktp.YaMuzikClient"
+    ],
     "catlean:addon": [
       {
         "adapter": "kotlin",
@@ -21,6 +24,7 @@
     "fabricloader": ">=0.19.3",
     "fabric-language-kotlin": "*",
     "fabric-api": "*",
+    "fabric-key-mapping-api-v1": "*",
     "minecraft": "26.2",
     "catlean": "*"
   },
