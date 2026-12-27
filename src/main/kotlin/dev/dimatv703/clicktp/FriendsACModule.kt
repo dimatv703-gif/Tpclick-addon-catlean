@@ -7,8 +7,6 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.chat.Component
-import su.catlean.client.services.NotificationManager
-import su.catlean.utils.chat.MessageType
 import su.catlean.api.addon.feature.AddonModule
 import java.nio.file.Files
 import java.nio.file.Path
@@ -183,14 +181,28 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
         if (previous != null) {
             (current - previous).forEach { key ->
                 val name = online[key] ?: key
-                NotificationManager.INSTANCE.applyExecute("FriendsAC", "$"+"name появился в сети", 4, MessageType.SUCCESS, null)
+                showFriendNotification("$name появился в сети", "SUCCESS")
             }
             (previous - current).forEach { key ->
                 val name = synchronized(friendLock) { localFriends[key] } ?: key
-                NotificationManager.INSTANCE.applyExecute("FriendsAC", "$"+"name вышел из сети", 4, MessageType.INFO, null)
+                showFriendNotification("$name вышел из сети", "INFO")
             }
         }
         previousOnlineFriends = current
+    }
+
+    private fun showFriendNotification(message: String, typeName: String) {
+        // CatLean's notification classes are supplied by the main client, not the addon API compile classpath.
+        runCatching {
+            val managerClass = Class.forName("su.catlean.client.services.NotificationManager")
+            val manager = managerClass.getField("INSTANCE").get(null)
+            val messageTypeClass = Class.forName("su.catlean.utils.chat.MessageType")
+            val messageType = messageTypeClass.enumConstants.first { (it as Enum<*>).name == typeName }
+            val method = managerClass.methods.first {
+                it.name == "applyExecute" && it.parameterCount == 5
+            }
+            method.invoke(manager, "FriendsAC", message, 4, messageType, null)
+        }
     }
 
     fun getOnlineFriends(): List<String> {
