@@ -170,9 +170,11 @@ public final class YaMuzikScreen extends Screen {
                 Throwable cause = error.getCause() == null ? error : error.getCause();
                 status = "Ошибка аудио: " + cause.getMessage();
             } else {
-                status = "Сейчас играет: " + track;
+                status = "Получаю аудиопоток: " + track;
                 YaMuzikState.setCurrent(track);
-                YaMuzikAudio.play(url, () -> Minecraft.getInstance().execute(this::next),
+                YaMuzikAudio.play(url,
+                        () -> Minecraft.getInstance().execute(() -> status = "Сейчас играет: " + track),
+                        () -> Minecraft.getInstance().execute(this::next),
                         message -> Minecraft.getInstance().execute(() -> status = message));
             }
         }));
