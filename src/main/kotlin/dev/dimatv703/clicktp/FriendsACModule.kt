@@ -168,10 +168,9 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
 
     private fun updateOnlineFriends(client: Minecraft) {
         val friendNames = synchronized(friendLock) { localFriends.keys.toSet() }
-        val online = client.level?.players()
+        val online = client.connection?.getOnlinePlayers()
             ?.asSequence()
-            ?.filter { it != client.player }
-            ?.map { it.gameProfile.name }
+            ?.map { it.profile.name }
             ?.filter { it.lowercase(Locale.ROOT) in friendNames }
             ?.associateBy { it.lowercase(Locale.ROOT) }
             ?: emptyMap()
@@ -202,10 +201,9 @@ object FriendsACModule : AddonModule("friends-ac", "misc", listOf("friendsac", "
     fun getOnlineFriends(): List<String> {
         val client = Minecraft.getInstance()
         val friendNames = synchronized(friendLock) { localFriends.toMap() }
-        return client.level?.players()
+        return client.connection?.getOnlinePlayers()
             ?.asSequence()
-            ?.filter { it != client.player }
-            ?.map { it.gameProfile.name }
+            ?.map { it.profile.name }
             ?.filter { it.lowercase(Locale.ROOT) in friendNames }
             ?.distinctBy { it.lowercase(Locale.ROOT) }
             ?.sortedBy { it.lowercase(Locale.ROOT) }
